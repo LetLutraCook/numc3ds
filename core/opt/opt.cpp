@@ -51,6 +51,8 @@
 #include "world/chunk_storage_fast.h"
 #include "network/player_entity_scan_fast.h"
 #include "entity/inventory_sync_fast.h"
+#include "world/map_save_fast.h"
+#include "world/value_read_fast.h"
 #include "fs/directory_size_fast.h"
 #include "fs/romfs_table_cache.h"
 
@@ -205,6 +207,12 @@ int opt_install_hooks() {
         return r;
     }
     if ((r = chunk_storage_fast_install_hooks())) {
+        return r;
+    }
+    if ((r = map_save_fast_install())) {
+        return r;
+    }
+    if ((r = value_read_fast_install())) {
         return r;
     }
     if ((r = directory_size_fast_install_calls())) {
