@@ -1,5 +1,6 @@
 #include "terrain_mesh_culling.h"
 #include "terrain_occlusion_bounds.h"
+#include "terrain_spatial_order.h"
 #include "render_camera_view.h"
 #include "../seams.h"
 
@@ -28,7 +29,7 @@ constinit static unsigned frustums{};
 constinit static unsigned revision{}, era{};
 constinit static int eyes_valid{};
 
-static int culls_back_faces(const void *material) {
+int terrain_material_one_sided(const void *material) {
     const unsigned char *table = reinterpret_cast<const unsigned char *>(SEAM_RenderChunk_passMaterials);
     return material == table + MATERIAL_OPAQUE * MATERIAL_STRIDE ||
            material == table + MATERIAL_OPAQUE_SEASONS * MATERIAL_STRIDE ||
@@ -95,7 +96,7 @@ int terrain_mesh_culling_begin(const void *chunk, unsigned layer, const void *ma
     out->frustums = frustums;
     out->margin_index = layer == 4 || layer == 9;
     out->margin = out->margin_index ? 1.01f : 0.01f;
-    out->back_faces = eyes_valid && culls_back_faces(material);
+    out->back_faces = eyes_valid && (terrain_material_one_sided(material) || terrain_leaf_layer(layer));
     out->planes_ready = false;
     for (unsigned axis = 0; axis < 3; axis++) {
         out->position[axis] = static_cast<float>(position[axis]);

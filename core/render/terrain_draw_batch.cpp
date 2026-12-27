@@ -1,5 +1,6 @@
 #include "terrain_draw_batch.h"
 #include "terrain_mesh_culling.h"
+#include "terrain_spatial_order.h"
 #include "../hook_manager.h"
 #include "../seams.h"
 #include "../../diagnostics/terrain_render_timing.h"
@@ -15,8 +16,11 @@ enum {
     FACE_MASK = 0x3E0,
     LAYERS = 10,
     FACE_GROUPS = 7,
+    ANY_SIDE = 6,
     MAX_RANGE = 0x7FFFFFFF,
     MAX_CULL_GAP_INDICES = 16 * 6,
+    CULLING_REGISTER = 0x40,
+    CULLING_COMMAND = 0x000F0040,
     ALL_FINE_VISIBLE = (1u << TERRAIN_FINE_PER_CLUSTER) - 1,
 };
 
@@ -64,6 +68,38 @@ static void append_range(Batch *batch, unsigned start, unsigned count) {
     batch->count += count;
 }
 
+/* The two-sided materials have no one-sided version, so its culling mode is changed in the commands themselves: 0 draws
+   both sides, 2 leaves out the back. All that is drawn between the two calls becomes one-sided */
+static u32 *&command_end = *reinterpret_cast<u32 **>(SEAM_GpuCommands_writePointer);
+
+static void set_culling(u32 mode) {
+    command_end[0] = mode;
+    command_end[1] = CULLING_COMMAND;
+    command_end += 2;
+}
+
+static u32 *one_sided_begin() {
+    u32 *start = command_end;
+    set_culling(2);
+    return start;
+}
+
+static void one_sided_end(u32 *start) {
+    if (command_end == start + 2) {
+        command_end = start;
+        return;
+    }
+    /* the first draw of a material sets the mode again. a command is a value, a header and more values, in pairs */
+    for (u32 *at = start; at < command_end;) {
+        const u32 extra = at[1] >> 20 & 0x7FFu;
+        if ((at[1] & 0xFFFFu) == CULLING_REGISTER) {
+            at[0] = 2;
+        }
+        at += 2 + ((extra + 1u) & ~1u);
+    }
+    set_culling(0);
+}
+
 /* Adjacent selected ranges share their material, textures, mesh and index buffer */
 static void emit(void *chunk, int layer, int fog, void *material, void *texture, void *second_texture) {
     unsigned char *bytes = static_cast<unsigned char *>(chunk);
@@ -75,7 +111,9 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
     int timing = sd_logger_enabled();
     TerrainMeshCull cull;
     int culling = terrain_mesh_culling_begin(chunk, static_cast<unsigned>(layer), material, &cull);
-    if (merged && !culling) {
+    const bool leaves = terrain_leaf_layer(static_cast<unsigned>(layer));
+    const bool by_face = !merged || leaves;
+    if (!by_face && !culling) {
         if (timing) {
             int count = *reinterpret_cast<const int *>(bytes + MERGED_RANGES + layer * 8 + 4);
             if (count > 0) {
@@ -87,8 +125,8 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
         return;
     }
     const int *ranges = reinterpret_cast<const int *>(
-        bytes + (merged ? MERGED_RANGES + layer * 8 : FACE_RANGES + layer * LAYER_STRIDE));
-    unsigned mask = merged ? 1u : *reinterpret_cast<const unsigned *>(bytes + FACE_MASK);
+        bytes + (by_face ? FACE_RANGES + layer * LAYER_STRIDE : MERGED_RANGES + layer * 8));
+    unsigned mask = by_face ? *reinterpret_cast<const unsigned *>(bytes + FACE_MASK) : 1u;
     mask &= (1u << FACE_GROUPS) - 1;
     unsigned indices = culling ? cull.indices : static_cast<int>(MAX_RANGE);
     unsigned requested = 0;
@@ -114,10 +152,18 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
     }
     Batch batch = {chunk, material, texture, second_texture, 0, 0, timing != 0};
     unsigned cached_parent = ~0u, children = 0;
+    u32 *one_sided = leaves && !terrain_material_one_sided(material) ? one_sided_begin() : nullptr;
     for (unsigned remaining = mask; remaining; remaining &= remaining - 1) {
         unsigned face = static_cast<unsigned>(__builtin_ctz(remaining));
         if (ranges[face * 2 + 1] <= 0) {
             continue;
+        }
+        if (one_sided && face == ANY_SIDE) {
+            flush(&batch);
+            one_sided_end(one_sided);
+            one_sided = nullptr;
+            cull.back_faces = false;
+            cached_parent = ~0u;
         }
         unsigned start = static_cast<unsigned>(ranges[face * 2]),
                  end = start + static_cast<unsigned>(ranges[face * 2 + 1]);
@@ -172,6 +218,9 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
         }
     }
     flush(&batch);
+    if (one_sided) {
+        one_sided_end(one_sided);
+    }
 }
 
 int terrain_draw_batch_install() {
