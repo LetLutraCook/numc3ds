@@ -120,6 +120,7 @@
 #include "render/texture_mip_upload.h"
 #include "audio/music_streams.h"
 #include "audio/ui_sound_samples.h"
+#include "runtime/memory_guard.h"
 #include "runtime/worker_completion.h"
 #include "runtime/blocked_runtime.h"
 #include "runtime/auxiliary_workers.h"
@@ -303,6 +304,7 @@ static const SubsystemRegistration subsystems[] = {
     {"local_mining_progress", local_mining_progress_install},
     /* layers after client_minimap's HUD render and destructor hooks */
     {"profiler_overlay", profiler_overlay_install},
+    {"memory_guard", memory_guard_install},
     {"frame_presentation", frame_presentation_install},
     {"options_dpad_values", options_dpad_values_install},
 #ifdef NUMC3DS_LIGHTING_AUDIT

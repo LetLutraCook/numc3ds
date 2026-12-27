@@ -13,6 +13,7 @@
 #include "../../settings/gui_layout.h"
 
 constexpr int VIDEO_PNG_SKINS_ID = 2425;
+constexpr int VIDEO_MEMORY_GUARD_ID = 2428;
 
 enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIGHTING_ID, VIDEO_HUD_ID, VIDEO_FOG_ID, VIDEO_GUI_ID, VIDEO_DRAWING_ID, VIDEO_WORLD_EXIT_ID };
 
@@ -234,6 +235,9 @@ static void pressed(void *screen, void *button) {
         case VIDEO_WORLD_EXIT_ID:
             video_settings_set(VIDEO_FAST_WORLD_EXIT, enabled);
             break;
+        case VIDEO_MEMORY_GUARD_ID:
+            video_settings_set(VIDEO_MEMORY_GUARD, enabled);
+            break;
     }
 }
 
@@ -326,6 +330,12 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.numc3ds.fastWorldExit",
      .label_text = "Fast World Exit",
+     .visible = 1,
+     .on_press = pressed},
+    {.id = VIDEO_MEMORY_GUARD_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.memoryGuard",
+     .label_text = "Memory Guard",
      .visible = 1,
      .on_press = pressed},
 };
@@ -455,7 +465,9 @@ static int append_rows(void *screen) {
         !options_append_switch_row(screen, &switches, rows, VIDEO_DRAWING_ID,
                                    video_settings_get(VIDEO_FAST_CHUNK_DRAWING), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_WORLD_EXIT_ID,
-                                   video_settings_get(VIDEO_FAST_WORLD_EXIT), nullptr)) {
+                                   video_settings_get(VIDEO_FAST_WORLD_EXIT), nullptr) ||
+        !options_append_switch_row(screen, &switches, rows, VIDEO_MEMORY_GUARD_ID,
+                                   video_settings_get(VIDEO_MEMORY_GUARD), nullptr)) {
         return 0;
     }
     if (!options_append_switch_row(screen, &switches, rows, VIDEO_LEAVE_WRITES_ID,

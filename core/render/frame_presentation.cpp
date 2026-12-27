@@ -2,7 +2,9 @@
 #include "frame_presentation.h"
 #include "../hook_manager.h"
 #include "../seams.h"
+#include "../runtime/memory_guard.h"
 #include "../runtime/system_tick.h"
+#include "../state.h"
 #include "../../diagnostics/graphics_stall.h"
 #include <3ds.h>
 
@@ -98,6 +100,8 @@ static void wait_for_display_slot(const u8 *device) {
 }
 
 static void frame(u32 a, u32 b, u32 c, u32 d) {
+    void *const game = s->host.minecraft_game;
+    memory_guard_frame(game ? reinterpret_cast<void *(*)(void *)>(SEAM_Player_getPlayer)(game) : nullptr);
     const u32 now = now_ticks();
     const u32 sequence = frame_sequence.load(std::memory_order_relaxed);
     if (sequence) {
