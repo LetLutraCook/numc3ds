@@ -37,3 +37,4 @@ options.numc3ds.fastWorldExit	Fast World Exit
 options.numc3ds.memoryGuard	Memory Guard
 options.numc3ds.autosave	Autosave
 options.numc3ds.autosaveMinutes	%s min
+options.framerateLimit	Max Framerate

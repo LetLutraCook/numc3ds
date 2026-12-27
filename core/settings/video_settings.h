@@ -26,12 +26,15 @@ enum VideoSetting {
     VIDEO_FAST_WORLD_EXIT,
     VIDEO_MEMORY_GUARD,
     VIDEO_AUTOSAVE,
+    VIDEO_MAX_FRAMERATE,
     VIDEO_SETTING_COUNT
 };
 
 enum { VIDEO_OFF, VIDEO_FAST, VIDEO_FANCY };
 enum { VIDEO_MAX_MIPMAP_LEVEL = 2 };
 enum { VIDEO_CHAT_SMALL, VIDEO_CHAT_REGULAR };
+/* the screen shows 60 images a second, only whole parts of that look even */
+enum { VIDEO_FRAMERATE_20, VIDEO_FRAMERATE_30, VIDEO_FRAMERATE_60 };
 /* NuMC3DS: chests on the top screen with the inventory below; Classic: the native one-screen chest */
 enum { VIDEO_GUI_NUMC3DS, VIDEO_GUI_CLASSIC };
 /* Particles use VIDEO_FAST for Reduced, the top entity distance draws at any range */

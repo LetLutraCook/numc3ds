@@ -36,9 +36,13 @@ struct VideoSlider {
     void *slider;
 };
 
+/* the first ones are always there, the rest are advanced */
+constexpr unsigned BASIC_SLIDERS = 3;
+
 static VideoSlider sliders[] = {
     {VIDEO_CHAT_SIZE, "options.numc3ds.chatSize", "Chat Size", VIDEO_CHAT_SMALL, VIDEO_CHAT_REGULAR, 1, nullptr},
     {VIDEO_CLOUDS, "options.renderClouds", "Clouds", VIDEO_OFF, VIDEO_FANCY, 1, nullptr},
+    {VIDEO_MAX_FRAMERATE, "options.framerateLimit", "Max Framerate", VIDEO_FRAMERATE_20, VIDEO_FRAMERATE_60, 1, nullptr},
     {VIDEO_MIPMAP_LEVELS, "options.mipmapLevels", "Mipmap Levels", 0, VIDEO_MAX_MIPMAP_LEVEL, 1, nullptr},
     {VIDEO_PARTICLE_DISTANCE, "options.particleRenderDistance", "Particle Render Distance", 16, 128, 16, nullptr},
     {VIDEO_WEATHER, "options.renderWeather", "Weather Effects", VIDEO_OFF, VIDEO_FANCY, 1, nullptr},
@@ -362,6 +366,11 @@ static void slider_caption(void *context, char *text, unsigned capacity) {
             value = VIDEO_OFF;
         }
         ui_localized_label(display, sizeof(display), keys[value], fallback[value]);
+    } else if (slider->setting == VIDEO_MAX_FRAMERATE) {
+        static const char *rates[] = {"20 FPS", "30 FPS", "60 FPS"};
+        unsigned length = 0;
+        display[0] = 0;
+        append(display, sizeof(display), &length, rates[value]);
     } else if (slider->setting == VIDEO_ENTITY_DISTANCE && value >= VIDEO_ENTITY_DISTANCE_UNLIMITED) {
         ui_localized_label(display, sizeof(display), "options.unlimited", "Unlimited");
     } else {
@@ -420,6 +429,7 @@ static int append_rows(void *screen) {
         !append_slider(screen, &sliders[1]) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_DYNAMIC_LIGHTS_ID,
                                    video_settings_get(VIDEO_DYNAMIC_LIGHTS), nullptr) ||
+        !append_slider(screen, &sliders[2]) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_ADVANCED_ID, video_settings_get(VIDEO_ADVANCED),
                                    nullptr)) {
         return 0;
@@ -455,7 +465,7 @@ static int append_rows(void *screen) {
                                    video_settings_get(VIDEO_SKIP_LEAVE_WRITES), nullptr)) {
         return 0;
     }
-    for (unsigned index = 2; index < sizeof(sliders) / sizeof(sliders[0]); index++) {
+    for (unsigned index = BASIC_SLIDERS; index < sizeof(sliders) / sizeof(sliders[0]); index++) {
         if (!append_slider(screen, &sliders[index])) {
             return 0;
         }
