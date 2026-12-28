@@ -14,6 +14,8 @@
 
 enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIGHTING_ID, VIDEO_HUD_ID, VIDEO_FOG_ID, VIDEO_GUI_ID, VIDEO_DRAWING_ID };
 
+constexpr int VIDEO_STRUCTURES_ID = 2420;
+
 constexpr int GRAPHICS_CATEGORY = 3;
 
 struct VideoSlider {
@@ -177,6 +179,9 @@ static void pressed(void *screen, void *button) {
             }
             break;
         }
+        case VIDEO_STRUCTURES_ID:
+            video_settings_set(VIDEO_FAST_STRUCTURE_SEARCH, enabled);
+            break;
         case VIDEO_LEAF_FACES_ID:
             video_settings_set(VIDEO_LEAF_FACE_CULLING, enabled);
             break;
@@ -201,6 +206,12 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.transparentleaves",
      .label_text = "Fancy Leaves",
+     .visible = 1,
+     .on_press = pressed},
+    {.id = VIDEO_STRUCTURES_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.fastStructureSearch",
+     .label_text = "Fast Structure Search",
      .visible = 1,
      .on_press = pressed},
     {.id = VIDEO_LEAF_FACES_ID,
@@ -339,6 +350,10 @@ static int append_rows(void *screen) {
     }
     for (const auto &row : advanced_native_rows) {
         reinterpret_cast<void (*)(void *, const UiShared *)>(SEAM_OptionsVector_push)(rows, &row);
+    }
+    if (!options_append_switch_row(screen, &switches, rows, VIDEO_STRUCTURES_ID,
+                                   video_settings_get(VIDEO_FAST_STRUCTURE_SEARCH), nullptr)) {
+        return 0;
     }
     if (!options_append_switch_row(screen, &switches, rows, VIDEO_LEAF_FACES_ID,
                                    video_settings_get(VIDEO_LEAF_FACE_CULLING), nullptr) ||

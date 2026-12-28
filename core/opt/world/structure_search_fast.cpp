@@ -2,6 +2,7 @@
 #include "structure_search_fast.h"
 #include "../../hook_manager.h"
 #include "../../seams.h"
+#include "../../settings/video_settings.h"
 
 /* entering a world looks for the nearest ocean monument and woodland mansion, so cartographers only sell maps to those
    inside the world. the native search goes out 100 rings of cells, several seconds of biome reads when the nearest one
@@ -33,7 +34,8 @@ static s32 rings_on_axis(s32 position, s32 center, s32 size, s32 spacing) {
 
 static int find_in_cells(void *source, void *feature, const Position *from, Position *found, s32 spacing, s32 separation,
                          s32 salt, s32 average, s32 rings, s32 skip_existing) {
-    if (setup_thread == getThreadLocalStorage() && spacing > 0) {
+    if (setup_thread == getThreadLocalStorage() && spacing > 0 &&
+        video_settings_get(VIDEO_FAST_STRUCTURE_SEARCH)) {
         const s32 *center = reinterpret_cast<const s32 *>(SEAM_World_centerChunk);
         const s32 x = rings_on_axis(from->x, center[0], *reinterpret_cast<const s32 *>(SEAM_World_chunksWide), spacing);
         const s32 z = rings_on_axis(from->z, center[1], *reinterpret_cast<const s32 *>(SEAM_World_chunksDeep), spacing);
