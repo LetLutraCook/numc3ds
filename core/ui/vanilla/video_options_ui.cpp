@@ -51,6 +51,8 @@ using InputFn = void (*)(void *, int, int);
 constinit static InputFn native_mapped{};
 constinit static InputFn native_move[2]{};
 
+constexpr int VIDEO_LOOT_TABLES_ID = 2424;
+
 static void *hud_dropdown() {
     return hud_control.object;
 }
@@ -190,6 +192,9 @@ static void pressed(void *screen, void *button) {
         case VIDEO_FOG_ID:
             fog_control_set_enabled(enabled);
             break;
+        case VIDEO_LOOT_TABLES_ID:
+            video_settings_set(VIDEO_KEEP_LOOT_TABLES, enabled);
+            break;
         case VIDEO_DRAWING_ID:
             video_settings_set(VIDEO_FAST_CHUNK_DRAWING, enabled);
             break;
@@ -225,6 +230,12 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.fog",
      .label_text = "Fog",
+     .visible = 1,
+     .on_press = pressed},
+    {.id = VIDEO_LOOT_TABLES_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.keepLootTables",
+     .label_text = "Keep Loot Tables",
      .visible = 1,
      .on_press = pressed},
     {.id = VIDEO_DRAWING_ID,
@@ -351,6 +362,10 @@ static int append_rows(void *screen) {
         if (!append_slider(screen, &sliders[index])) {
             return 0;
         }
+    }
+    if (!options_append_switch_row(screen, &switches, rows, VIDEO_LOOT_TABLES_ID,
+                                   video_settings_get(VIDEO_KEEP_LOOT_TABLES), nullptr)) {
+        return 0;
     }
     return 1;
 }

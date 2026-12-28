@@ -17,6 +17,7 @@ options.unlimited	Unlimited
 options.numc3ds.hudLocation	HUD location
 options.numc3ds.hudTop	Top screen
 options.numc3ds.hudBottom	Bottom screen
+options.numc3ds.keepLootTables	Keep Loot Tables
 options.numc3ds.chatSize	Chat Size
 options.numc3ds.chatSmall	Small
 options.numc3ds.chatMedium	Medium

@@ -5,6 +5,7 @@
 #include "../../resourcepack/server_pack_resources.h"
 #include "../../resourcepack/world_pack_selection.h"
 #include "../../seams.h"
+#include "../../settings/video_settings.h"
 #include "../../util/native_tree.h"
 
 struct LootTableNode {
@@ -50,8 +51,10 @@ static void *load(const NativeGstdString *name, void *manager) {
     if (!packs_seen) {
         if (!only_game_files(manager)) {
             packs_seen = 1;
-        } else if (void *table = loaded_table(name)) {
-            return table;
+        } else if (video_settings_get(VIDEO_KEEP_LOOT_TABLES)) {
+            if (void *table = loaded_table(name)) {
+                return table;
+            }
         }
     }
     return reinterpret_cast<void *(*)(const void *, void *)>(load_hook.trampoline)(name, manager);
