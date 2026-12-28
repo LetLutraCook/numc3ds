@@ -7,6 +7,7 @@ options.smooth_lighting	Smooth Lighting
 options.mipmapLevels	Mipmap Levels
 options.particleRenderDistance	Particle Render Distance
 options.graphics.fast	Fast
+options.numc3ds.fastMapSaving	Fast Map Saving
 options.graphics.fancy	Fancy
 options.off	OFF
 options.renderWeather	Weather Effects

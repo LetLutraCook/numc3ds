@@ -3,6 +3,7 @@
 #include "../../native_string.h"
 #include "../../rt.h"
 #include "../../seams.h"
+#include "../../settings/video_settings.h"
 
 /* The game writes every loaded map each time it saves, 128 KB apiece, and a new world already has 32 of them, mostly
    blank. Remember what storage already holds for each map and only write the ones that differ. */
@@ -84,7 +85,7 @@ void store_map(void *storage, const NativeGstdString *name, const NativeGstdStri
         return;
     }
     const StoredMap *known = find(storage, key);
-    if (known && known->value == contents) {
+    if (known && known->value == contents && video_settings_get(VIDEO_FAST_MAP_SAVING)) {
         return;
     }
     store(storage, name, value);

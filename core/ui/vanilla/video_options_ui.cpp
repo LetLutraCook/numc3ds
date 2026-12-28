@@ -37,6 +37,7 @@ static VideoSlider sliders[] = {
      VIDEO_ENTITY_DISTANCE_UNLIMITED, 16, nullptr},
 };
 
+constexpr int VIDEO_MAPS_ID = 2422;
 constinit static void *owner{};
 constinit static UiSharedVector *rows{};
 constinit static unsigned base_count{};
@@ -184,6 +185,9 @@ static void pressed(void *screen, void *button) {
             video_settings_set(VIDEO_ADVANCED, enabled);
             rebuild_pending = 1;
             break;
+        case VIDEO_MAPS_ID:
+            video_settings_set(VIDEO_FAST_MAP_SAVING, enabled);
+            break;
         case VIDEO_LIGHTING_ID:
             video_settings_set(VIDEO_SMOOTH_LIGHTING, enabled);
             break;
@@ -213,6 +217,12 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.showAdvancedVideoSettings",
      .label_text = "Show Advanced Video Settings",
+     .visible = 1,
+     .on_press = pressed},
+    {.id = VIDEO_MAPS_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.fastMapSaving",
+     .label_text = "Fast Map Saving",
      .visible = 1,
      .on_press = pressed},
     {.id = VIDEO_LIGHTING_ID,
@@ -343,6 +353,8 @@ static int append_rows(void *screen) {
     if (!options_append_switch_row(screen, &switches, rows, VIDEO_LEAF_FACES_ID,
                                    video_settings_get(VIDEO_LEAF_FACE_CULLING), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_FOG_ID, fog_control_enabled(), nullptr) ||
+        !options_append_switch_row(screen, &switches, rows, VIDEO_MAPS_ID,
+                                   video_settings_get(VIDEO_FAST_MAP_SAVING), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_DRAWING_ID,
                                    video_settings_get(VIDEO_FAST_CHUNK_DRAWING), nullptr)) {
         return 0;

@@ -2,6 +2,7 @@
 #include "../../hook_manager.h"
 #include "../../rt.h"
 #include "../../seams.h"
+#include "../../settings/video_settings.h"
 
 /* A stored value sits at the front of a slot of a fixed size, for a map 66 KB in a slot of 128. The game reads the
    whole slot. Read the start, which holds the lengths, and then only as far as the value goes. */
@@ -33,7 +34,7 @@ u32 bytes_used(const u8 *slot, u32 slot_size) {
 
 int read_value(void *stream, u8 *slot, u32 slot_size) {
     const auto read = reinterpret_cast<ReadStream>(SEAM_FileStream_read);
-    if (slot_size <= FIRST_READ * 2) {
+    if (slot_size <= FIRST_READ * 2 || !video_settings_get(VIDEO_FAST_MAP_SAVING)) {
         return read(stream, slot, slot_size);
     }
     if (!read(stream, slot, FIRST_READ)) {
