@@ -25,4 +25,5 @@ options.numc3ds.guiLayout	GUI Layout
 options.numc3ds.guiNuMC3DS	NuMC3DS (Default)
 options.numc3ds.guiClassic	Classic
 options.numc3ds.guiLayoutServer	GUI Layout (set by server)
+options.numc3ds.fastChunkDrawing	Fast Chunk Drawing
 options.numc3ds.leafFaceCulling	Leaf Face Culling

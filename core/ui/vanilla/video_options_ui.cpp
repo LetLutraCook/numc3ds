@@ -12,7 +12,7 @@
 #include "../../settings/video_settings.h"
 #include "../../settings/gui_layout.h"
 
-enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIGHTING_ID, VIDEO_HUD_ID, VIDEO_FOG_ID, VIDEO_GUI_ID };
+enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIGHTING_ID, VIDEO_HUD_ID, VIDEO_FOG_ID, VIDEO_GUI_ID, VIDEO_DRAWING_ID };
 
 constexpr int GRAPHICS_CATEGORY = 3;
 
@@ -190,6 +190,9 @@ static void pressed(void *screen, void *button) {
         case VIDEO_FOG_ID:
             fog_control_set_enabled(enabled);
             break;
+        case VIDEO_DRAWING_ID:
+            video_settings_set(VIDEO_FAST_CHUNK_DRAWING, enabled);
+            break;
     }
 }
 
@@ -222,6 +225,12 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.fog",
      .label_text = "Fog",
+     .visible = 1,
+     .on_press = pressed},
+    {.id = VIDEO_DRAWING_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.fastChunkDrawing",
+     .label_text = "Fast Chunk Drawing",
      .visible = 1,
      .on_press = pressed},
 };
@@ -333,7 +342,9 @@ static int append_rows(void *screen) {
     }
     if (!options_append_switch_row(screen, &switches, rows, VIDEO_LEAF_FACES_ID,
                                    video_settings_get(VIDEO_LEAF_FACE_CULLING), nullptr) ||
-        !options_append_switch_row(screen, &switches, rows, VIDEO_FOG_ID, fog_control_enabled(), nullptr)) {
+        !options_append_switch_row(screen, &switches, rows, VIDEO_FOG_ID, fog_control_enabled(), nullptr) ||
+        !options_append_switch_row(screen, &switches, rows, VIDEO_DRAWING_ID,
+                                   video_settings_get(VIDEO_FAST_CHUNK_DRAWING), nullptr)) {
         return 0;
     }
     for (unsigned index = 2; index < sizeof(sliders) / sizeof(sliders[0]); index++) {

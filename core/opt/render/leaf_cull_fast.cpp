@@ -5,6 +5,7 @@
 #include "../../hook_manager.h"
 #include "../../render/render_chunk_dirty.h"
 #include "../../render/foliage_lighting.h"
+#include "../../render/terrain_direct_draw.h"
 
 using s8 = signed char;
 
@@ -132,6 +133,9 @@ static void on_call_on_graphics_mode_changed(int fancy_graphics, int param1, int
                                                               double time) asm("draw_far_biome_alpha");
 [[gnu::used, gnu::noinline]] static void draw_far_biome_alpha(void *chunk, const u32 *pass, double time) {
     u32 alpha_pass[3] = {pass[0], 4, pass[2]};
+    if (terrain_direct_draw_leaves_later(chunk, alpha_pass, time)) {
+        return;
+    }
     reinterpret_cast<void (*)(void *, const u32 *, double)>(SEAM_RenderChunk_drawLayer)(chunk, alpha_pass, time);
 }
 

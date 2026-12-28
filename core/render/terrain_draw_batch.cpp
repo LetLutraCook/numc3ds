@@ -1,4 +1,5 @@
 #include "terrain_draw_batch.h"
+#include "terrain_direct_draw.h"
 #include "terrain_mesh_culling.h"
 #include "terrain_spatial_order.h"
 #include "../hook_manager.h"
@@ -26,7 +27,6 @@ enum {
 };
 
 using EmitFaces = void (*)(void *, int, int, void *, void *, void *);
-using DrawRange = void (*)(void *, void *, void *, void *, const void *, unsigned, unsigned);
 
 struct Batch {
     void *chunk, *material, *texture, *second_texture;
@@ -51,10 +51,8 @@ static void flush(Batch *batch) {
         if (batch->timing) {
             terrain_render_timing_draw(batch->count);
         }
-        reinterpret_cast<DrawRange>(SEAM_Mesh_renderThreeTextures)(
-            static_cast<unsigned char *>(batch->chunk) + CHUNK_MESH, batch->material, batch->texture,
-            batch->second_texture, reinterpret_cast<const void *>(SEAM_RenderChunk_defaultThirdTexture), batch->start,
-            batch->count);
+        terrain_direct_draw(static_cast<unsigned char *>(batch->chunk) + CHUNK_MESH, batch->material, batch->texture,
+                            batch->second_texture, batch->start, batch->count);
         batch->count = 0;
     }
 }
@@ -67,6 +65,11 @@ static void append_range(Batch *batch, unsigned start, unsigned count) {
         batch->start = start;
     }
     batch->count += count;
+}
+
+static void native_emit(void *chunk, int layer, int fog, void *material, void *texture, void *second_texture) {
+    terrain_direct_draw_forget();
+    reinterpret_cast<EmitFaces>(emit_hook.trampoline)(chunk, layer, fog, material, texture, second_texture);
 }
 
 /* The two-sided materials have no one-sided version, so its culling mode is changed in the commands themselves: 0 draws
@@ -105,7 +108,7 @@ static void one_sided_end(u32 *start) {
 static void emit(void *chunk, int layer, int fog, void *material, void *texture, void *second_texture) {
     unsigned char *bytes = static_cast<unsigned char *>(chunk);
     if (static_cast<unsigned>(layer) >= LAYERS || bytes[CHUNK_MESH + MESH_PRIMITIVE] != QUADS) {
-        reinterpret_cast<EmitFaces>(emit_hook.trampoline)(chunk, layer, fog, material, texture, second_texture);
+        native_emit(chunk, layer, fog, material, texture, second_texture);
         return;
     }
     int merged = reinterpret_cast<const unsigned char *>(SEAM_RenderChunk_mergedLayers)[layer] != 0;
@@ -123,7 +126,7 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
                 terrain_render_timing_draw(static_cast<unsigned>(count));
             }
         }
-        reinterpret_cast<EmitFaces>(emit_hook.trampoline)(chunk, layer, fog, material, texture, second_texture);
+        native_emit(chunk, layer, fog, material, texture, second_texture);
         return;
     }
     const int *ranges = reinterpret_cast<const int *>(
@@ -138,7 +141,7 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
         if (count > 0 && (start < 0 || static_cast<unsigned>(start) > indices ||
              static_cast<unsigned>(count) > indices - static_cast<unsigned>(start) ||
              !whole_quads(static_cast<unsigned>(start)) || !whole_quads(static_cast<unsigned>(count)))) {
-            reinterpret_cast<EmitFaces>(emit_hook.trampoline)(chunk, layer, fog, material, texture, second_texture);
+            native_emit(chunk, layer, fog, material, texture, second_texture);
             return;
         }
         if (timing && count > 0) {
@@ -226,5 +229,9 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
 }
 
 int terrain_draw_batch_install() {
+    const int result = terrain_direct_draw_install();
+    if (result) {
+        return result;
+    }
     return hook_install_layer_pair(&emit_hook, SEAM_RenderChunk_emitFaces, emit, 0xE92D4FF0u, 0xE1A04000u);
 }

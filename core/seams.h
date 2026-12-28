@@ -893,6 +893,14 @@
 #define SEAM_Mesh_renderTextured 0x00717658u
 #define SEAM_Mesh_renderThreeTextures 0x0071731Cu
 #define SEAM_Mesh_renderTwoTextures 0x007174C8u
+#define SEAM_GpuBuffer_bind 0x00718634u
+#define SEAM_RenderContext_quadIndices 0x004F84CCu /* shared indices for a number of vertices */
+#define SEAM_RenderContext_drawIndexed 0x004F57F8u /* (context, primitive, count, first index) */
+#define SEAM_ShaderUniform_upload 0x00715CA4u
+#define SEAM_WorldConstants_instance 0x00A39A0Cu
+#define SEAM_RenderViews_instance 0x00A39A08u
+#define SEAM_ShaderDarkenColorGlobal 0x00B2DD54u
+#define SEAM_LevelRendererCamera_drawPass 0x003C6758u
 #define SEAM_Mesh_render 0x007177C0u
 #define SEAM_Tessellator_drawTwoTextures 0x001B1A10u
 #define SEAM_Tessellator_drawThreeTextures 0x001B1AA4u
