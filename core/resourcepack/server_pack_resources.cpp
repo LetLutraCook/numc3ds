@@ -396,6 +396,10 @@ void server_pack_resources_deactivate() {
     active_compiled[0] = 0;
 }
 
+int server_pack_resources_active() {
+    return active_compiled[0] != 0;
+}
+
 int server_pack_resources_compiled_path(const char *resource, char *path, u32 capacity) {
     if (!active_compiled[0] || !resource || !wt_fs_validate_relative(resource)) {
         return 0;
