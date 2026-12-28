@@ -887,6 +887,7 @@
 #define SEAM_Tessellator_beginMaxVertices 0x001B1BF0u
 #define SEAM_Tessellator_vertexUVFloats 0x001B300Cu
 #define SEAM_Tessellator_drawMaterialTexture 0x001B1984u
+#define SEAM_Tessellator_selectIndexLayer 0x001B1468u /* files the current layer's face lists, then switches */
 #define SEAM_Tessellator_end 0x001B15BCu
 #define SEAM_Tessellator_resetAfterDraw 0x001B1EA8u
 #define SEAM_Mesh_renderTextured 0x00717658u
@@ -904,6 +905,7 @@
 #define SEAM_Tessellator_drawTwoTextures 0x001B1A10u
 #define SEAM_Tessellator_drawThreeTextures 0x001B1AA4u
 #define SEAM_RenderChunk_mergedLayers 0x0091ADDDu
+#define SEAM_GpuCommands_writePointer 0x00A35A50u
 #define SEAM_RenderChunk_defaultThirdTexture 0x00AC32BCu
 /* Normal-pass MaterialPtr table returned by CRenderChunk__chooseMaterial (006AA788), 12 bytes per render pass */
 #define SEAM_RenderChunk_passMaterials 0x00AC3098u
