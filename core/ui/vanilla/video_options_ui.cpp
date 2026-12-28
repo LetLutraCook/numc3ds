@@ -16,6 +16,8 @@ enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIG
 
 constexpr int GRAPHICS_CATEGORY = 3;
 
+constexpr int VIDEO_MOBS_ID = 2421;
+
 struct VideoSlider {
     VideoSetting setting;
     const char *key;
@@ -180,6 +182,9 @@ static void pressed(void *screen, void *button) {
         case VIDEO_LEAF_FACES_ID:
             video_settings_set(VIDEO_LEAF_FACE_CULLING, enabled);
             break;
+        case VIDEO_MOBS_ID:
+            video_settings_set(VIDEO_FAST_MOB_SETUP, enabled);
+            break;
         case VIDEO_ADVANCED_ID:
             video_settings_set(VIDEO_ADVANCED, enabled);
             rebuild_pending = 1;
@@ -207,6 +212,12 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.numc3ds.leafFaceCulling",
      .label_text = "Leaf Face Culling",
+     .visible = 1,
+     .on_press = pressed},
+    {.id = VIDEO_MOBS_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.fastMobSetup",
+     .label_text = "Fast Mob Setup",
      .visible = 1,
      .on_press = pressed},
     {.id = VIDEO_ADVANCED_ID,
@@ -342,6 +353,8 @@ static int append_rows(void *screen) {
     }
     if (!options_append_switch_row(screen, &switches, rows, VIDEO_LEAF_FACES_ID,
                                    video_settings_get(VIDEO_LEAF_FACE_CULLING), nullptr) ||
+        !options_append_switch_row(screen, &switches, rows, VIDEO_MOBS_ID,
+                                   video_settings_get(VIDEO_FAST_MOB_SETUP), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_FOG_ID, fog_control_enabled(), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_DRAWING_ID,
                                    video_settings_get(VIDEO_FAST_CHUNK_DRAWING), nullptr)) {

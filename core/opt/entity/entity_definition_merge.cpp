@@ -3,6 +3,7 @@
 #include "entity_definition_merge.h"
 #include "../../hook_manager.h"
 #include "../../seams.h"
+#include "../../settings/video_settings.h"
 
 struct DefinitionGroupReference {
     u8 added;
@@ -106,7 +107,8 @@ static void build_stack_definition(ResolvedDefinition **result, EntityGroupStack
     if (!build_thread) {
         build_thread = thread;
     }
-    const bool remember = build_thread == thread && count <= MAX_GROUPS;
+    const bool remember = build_thread == thread && count <= MAX_GROUPS &&
+                          video_settings_get(VIDEO_FAST_MOB_SETUP);
     RecentBuild *build = nullptr;
     if (remember) {
         for (auto &recent : recent_builds) {
