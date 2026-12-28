@@ -21,6 +21,7 @@ static VideoPreference preferences[VIDEO_SETTING_COUNT] = {
     {"gfx_weather_effects", VIDEO_FANCY, VIDEO_OFF, VIDEO_FANCY},
     {"gfx_particles", VIDEO_FANCY, VIDEO_OFF, VIDEO_FANCY},
     {"gfx_entity_render_distance", VIDEO_ENTITY_DISTANCE_UNLIMITED, 16, VIDEO_ENTITY_DISTANCE_UNLIMITED},
+    {"gfx_skip_leave_writes", 1, 0, 1},
     {"gfx_xp_bar_location", VIDEO_HUD_TOP, VIDEO_HUD_TOP, VIDEO_HUD_BOTTOM},
     {"gfx_chat_size", VIDEO_CHAT_DEFAULT, VIDEO_CHAT_SMALL, VIDEO_CHAT_DEFAULT},
     {"gfx_gui_layout", VIDEO_GUI_NUMC3DS, VIDEO_GUI_NUMC3DS, VIDEO_GUI_CLASSIC},

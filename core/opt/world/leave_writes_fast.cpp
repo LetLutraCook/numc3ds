@@ -2,6 +2,7 @@
 #include <atomic>
 #include "../../hook_manager.h"
 #include "../../seams.h"
+#include "../../settings/video_settings.h"
 
 /* Destroying a level hands every loaded chunk to the save worker and waits until each one is packed and written. The
    save is only committed by Level::flushPendingAndGetLevelStorage, which SavingScreen calls once the worker is idle and
@@ -15,7 +16,8 @@ constinit static NuMC3DS_Hook destructor_hook{};
 static void *destroy_level(void *level) {
     auto original = reinterpret_cast<void *(*)(void *)>(destructor_hook.trampoline);
     /* a client's level has no storage and must not stop the host's saves */
-    if (!*reinterpret_cast<void **>(static_cast<u8 *>(level) + LEVEL_STORAGE_OFFSET)) {
+    if (!video_settings_get(VIDEO_SKIP_LEAVE_WRITES) ||
+        !*reinterpret_cast<void **>(static_cast<u8 *>(level) + LEVEL_STORAGE_OFFSET)) {
         return original(level);
     }
     levels_leaving.fetch_add(1, std::memory_order_release);

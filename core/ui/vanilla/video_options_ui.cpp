@@ -162,6 +162,8 @@ static int install_dropdown_input(void *screen) {
     return 1;
 }
 
+constexpr int VIDEO_LEAVE_WRITES_ID = 2423;
+
 static void pressed(void *screen, void *button) {
     if (screen != owner) {
         return;
@@ -186,6 +188,9 @@ static void pressed(void *screen, void *button) {
             break;
         case VIDEO_LIGHTING_ID:
             video_settings_set(VIDEO_SMOOTH_LIGHTING, enabled);
+            break;
+        case VIDEO_LEAVE_WRITES_ID:
+            video_settings_set(VIDEO_SKIP_LEAVE_WRITES, enabled);
             break;
         case VIDEO_FOG_ID:
             fog_control_set_enabled(enabled);
@@ -219,6 +224,12 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.smooth_lighting",
      .label_text = "Smooth Lighting",
+     .visible = 1,
+     .on_press = pressed},
+    {.id = VIDEO_LEAVE_WRITES_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.skipLeaveWrites",
+     .label_text = "Skip Unused Chunk Writes",
      .visible = 1,
      .on_press = pressed},
     {.id = VIDEO_FOG_ID,
@@ -345,6 +356,10 @@ static int append_rows(void *screen) {
         !options_append_switch_row(screen, &switches, rows, VIDEO_FOG_ID, fog_control_enabled(), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_DRAWING_ID,
                                    video_settings_get(VIDEO_FAST_CHUNK_DRAWING), nullptr)) {
+        return 0;
+    }
+    if (!options_append_switch_row(screen, &switches, rows, VIDEO_LEAVE_WRITES_ID,
+                                   video_settings_get(VIDEO_SKIP_LEAVE_WRITES), nullptr)) {
         return 0;
     }
     for (unsigned index = 2; index < sizeof(sliders) / sizeof(sliders[0]); index++) {

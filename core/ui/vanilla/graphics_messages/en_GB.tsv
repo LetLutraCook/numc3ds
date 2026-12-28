@@ -12,6 +12,7 @@ options.off	OFF #
 options.renderWeather	Weather Effects
 options.particles	Particles
 options.particles.reduced	Reduced
+options.numc3ds.skipLeaveWrites	Skip Unused Chunk Writes
 options.entityRenderDistance	Entity Render Distance
 options.unlimited	Unlimited
 options.numc3ds.hudLocation	HUD location
