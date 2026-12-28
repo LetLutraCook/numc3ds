@@ -27,3 +27,4 @@ options.numc3ds.guiClassic	Classic
 options.numc3ds.guiLayoutServer	GUI Layout (set by server)
 options.numc3ds.fastChunkDrawing	Fast Chunk Drawing
 options.numc3ds.leafFaceCulling	Leaf Face Culling
+options.numc3ds.fastWorldExit	Fast World Exit
