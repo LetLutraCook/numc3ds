@@ -12,7 +12,7 @@
 #include "../../settings/video_settings.h"
 #include "../../settings/gui_layout.h"
 
-enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIGHTING_ID, VIDEO_HUD_ID, VIDEO_FOG_ID, VIDEO_GUI_ID, VIDEO_DRAWING_ID };
+enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIGHTING_ID, VIDEO_HUD_ID, VIDEO_FOG_ID, VIDEO_GUI_ID, VIDEO_DRAWING_ID, VIDEO_WORLD_EXIT_ID };
 
 constexpr int GRAPHICS_CATEGORY = 3;
 
@@ -193,6 +193,9 @@ static void pressed(void *screen, void *button) {
         case VIDEO_DRAWING_ID:
             video_settings_set(VIDEO_FAST_CHUNK_DRAWING, enabled);
             break;
+        case VIDEO_WORLD_EXIT_ID:
+            video_settings_set(VIDEO_FAST_WORLD_EXIT, enabled);
+            break;
     }
 }
 
@@ -231,6 +234,12 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.numc3ds.fastChunkDrawing",
      .label_text = "Fast Chunk Drawing",
+     .visible = 1,
+     .on_press = pressed},
+    {.id = VIDEO_WORLD_EXIT_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.fastWorldExit",
+     .label_text = "Fast World Exit",
      .visible = 1,
      .on_press = pressed},
 };
@@ -344,7 +353,9 @@ static int append_rows(void *screen) {
                                    video_settings_get(VIDEO_LEAF_FACE_CULLING), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_FOG_ID, fog_control_enabled(), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_DRAWING_ID,
-                                   video_settings_get(VIDEO_FAST_CHUNK_DRAWING), nullptr)) {
+                                   video_settings_get(VIDEO_FAST_CHUNK_DRAWING), nullptr) ||
+        !options_append_switch_row(screen, &switches, rows, VIDEO_WORLD_EXIT_ID,
+                                   video_settings_get(VIDEO_FAST_WORLD_EXIT), nullptr)) {
         return 0;
     }
     for (unsigned index = 2; index < sizeof(sliders) / sizeof(sliders[0]); index++) {
