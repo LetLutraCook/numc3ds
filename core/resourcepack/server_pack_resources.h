@@ -19,6 +19,7 @@ int server_pack_resources_size(void *pack, u64 *bytes);
 int server_pack_resources_set_compiled(void *pack, const char *compiled);
 int server_pack_resources_activate(const char *compiled);
 void server_pack_resources_deactivate();
+int server_pack_resources_active();
 int server_pack_resources_compiled_path(const char *resource, char *path, u32 capacity);
 /* canonical PNG name accepted by the native 3DST loader, including an already
    canonical location, its hash identifies the compiled image in the GPU cache */

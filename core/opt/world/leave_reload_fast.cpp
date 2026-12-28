@@ -1,13 +1,16 @@
 #include "leave_reload_fast.h"
 #include "../../hook_manager.h"
 #include "../../resourcepack/resource_pack_manager_view.h"
+#include "../../resourcepack/server_pack_resources.h"
 #include "../../seams.h"
 #include "../../settings/video_settings.h"
 
 /* Leaving a world drops its packs and then reloads every texture, even when the world had no packs of its own.
-   The merged stack only changes when one of its packs did, so otherwise everything loaded is still right. */
+   The merged stack only changes when one of its packs did, so otherwise everything loaded is still right.
+   Compiled packs are swapped without changing the stack: closing a server's packs reloads before the global ones are
+   back, and only this reload picks those up. */
 static void drop_world_packs(void *manager, ResourcePackGroup group, int reload) {
-    if (!video_settings_get(VIDEO_FAST_WORLD_EXIT)) {
+    if (!video_settings_get(VIDEO_FAST_WORLD_EXIT) || server_pack_resources_active()) {
         resource_pack_manager_reset_group(manager, group, reload);
         return;
     }
