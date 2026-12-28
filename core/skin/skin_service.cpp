@@ -3,6 +3,7 @@
 #include "skin_geometry_batch.h"
 #include "skin_picker_hooks.h"
 #include "skin_png_import.h"
+#include "../settings/video_settings.h"
 #include "../world_transfer/world_transfer_fs.h"
 #include "../util/string_util.h"
 #include "../../state.h"
@@ -192,7 +193,7 @@ int skin_service_init() {
     if (!wt_fs_mkdirs(NUMC3DS_SKIN_PACKS_DIR)) {
         return -3;
     }
-    /* PNG skins are added when the skin list is built */
+    /* the options are not read yet, PNG skins are added when the skin list is built */
     return skin_service_scan_skins(0);
 }
 
@@ -845,7 +846,7 @@ static void load_sdmc_loose_skins(void *repo) {
         u32 count;
     } span;
 
-    count = skin_service_scan_skins(1);
+    count = skin_service_scan_skins(video_settings_get(VIDEO_PNG_SKINS));
     if (count <= 0) {
         return;
     }
