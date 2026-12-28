@@ -41,13 +41,13 @@
 #include "levelgen/vines_fast.h"
 #include "levelgen/cave_neighbors_fast.h"
 #include "levelgen/raw_biome_cache.h"
+#include "world/structure_search_fast.h"
 #include "world/chunk_inflate_fast.h"
 #include "world/block_read_fast.h"
 #include "world/feature_write_fast.h"
 #include "world/biome_read_fast.h"
 #include "world/chunk_deserialize_fast.h"
 #include "world/chunk_tick_fast.h"
-#include "world/structure_search_fast.h"
 #include "world/block_entity_tick_scratch.h"
 #include "world/chunk_storage_fast.h"
 #include "network/player_entity_scan_fast.h"
@@ -100,6 +100,9 @@ int opt_install_hooks() {
         return r;
     }
     if ((r = structure_test_fast_install())) {
+        return r;
+    }
+    if ((r = structure_search_fast_install())) {
         return r;
     }
     if ((r = climate_edge_fast_install_hooks())) {
@@ -188,9 +191,6 @@ int opt_install_hooks() {
         return r;
     }
     if ((r = raw_biome_cache_install())) {
-        return r;
-    }
-    if ((r = structure_search_fast_install())) {
         return r;
     }
     if ((r = biome_read_fast_install_hooks())) {
