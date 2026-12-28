@@ -3,6 +3,7 @@
 #include "terrain_spatial_order.h"
 #include "../hook_manager.h"
 #include "../seams.h"
+#include "../settings/video_settings.h"
 #include "../../diagnostics/terrain_render_timing.h"
 #include "../../diagnostics/sd_logger.h"
 
@@ -111,7 +112,8 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
     int timing = sd_logger_enabled();
     TerrainMeshCull cull;
     int culling = terrain_mesh_culling_begin(chunk, static_cast<unsigned>(layer), material, &cull);
-    const bool leaves = terrain_leaf_layer(static_cast<unsigned>(layer));
+    const bool leaves =
+        terrain_leaf_layer(static_cast<unsigned>(layer)) && video_settings_get(VIDEO_LEAF_FACE_CULLING);
     const bool by_face = !merged || leaves;
     if (!by_face && !culling) {
         if (timing) {
