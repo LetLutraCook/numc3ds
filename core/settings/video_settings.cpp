@@ -24,6 +24,7 @@ static VideoPreference preferences[VIDEO_SETTING_COUNT] = {
     {"gfx_xp_bar_location", VIDEO_HUD_TOP, VIDEO_HUD_TOP, VIDEO_HUD_BOTTOM},
     {"gfx_chat_size", VIDEO_CHAT_DEFAULT, VIDEO_CHAT_SMALL, VIDEO_CHAT_DEFAULT},
     {"gfx_gui_layout", VIDEO_GUI_NUMC3DS, VIDEO_GUI_NUMC3DS, VIDEO_GUI_CLASSIC},
+    {"gfx_fast_chunk_drawing", 1, 0, 1},
 };
 
 void video_settings_apply_console_defaults() {

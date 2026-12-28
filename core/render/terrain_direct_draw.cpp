@@ -1,6 +1,7 @@
 #include "terrain_direct_draw.h"
 #include "../hook_manager.h"
 #include "../seams.h"
+#include "../settings/video_settings.h"
 #include <cstddef>
 #include <3ds/types.h>
 
@@ -191,7 +192,8 @@ static void draw_leaves() {
 }
 
 static void draw_pass(void *camera, void *parameters, void *pass) {
-    in_pass = true;
+    /* with the option off every draw takes the native path */
+    in_pass = video_settings_get(VIDEO_FAST_CHUNK_DRAWING) != 0;
     terrain_direct_draw_forget();
     reinterpret_cast<DrawPass>(pass_hook.trampoline)(camera, parameters, pass);
     draw_leaves();
