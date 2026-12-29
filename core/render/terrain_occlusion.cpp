@@ -2,6 +2,7 @@
 #include "terrain_occlusion.h"
 #include "terrain_occlusion_bounds.h"
 #include "voxel_occlusion.h"
+#include "held_light.h"
 #include "terrain_draw_order.h"
 #include "terrain_mesh_culling.h"
 #include "render_camera_view.h"
@@ -151,6 +152,7 @@ static void prepare_frame(void *camera, void *context, void *parameters) {
     reinterpret_cast<void (*)(void *, void *, void *)>(pre_render.trampoline)(camera, context, parameters);
     terrain_draw_order_prepare(camera);
     terrain_mesh_culling_prepare(camera);
+    held_light_prepare(render_camera_culling_position(camera));
     if (!++frame) {
         zero(sections, sizeof(sections));
         frame = 1;
@@ -239,6 +241,10 @@ static void mark_dirty(void *chunk, const void *timestamp, int immediate) {
 
 int terrain_occlusion_install() {
     int result = terrain_occlusion_bounds_install();
+    if (result) {
+        return result;
+    }
+    result = held_light_install();
     if (result) {
         return result;
     }
