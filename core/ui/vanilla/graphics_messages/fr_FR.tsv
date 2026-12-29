@@ -21,3 +21,5 @@ options.numc3ds.guiLayout	Disposition de l'interface
 options.numc3ds.guiNuMC3DS	NuMC3DS (par défaut)
 options.numc3ds.guiClassic	Classique
 options.numc3ds.guiLayoutServer	Disposition de l'interface (définie par le serveur)
+options.numc3ds.autosave	Sauvegarde auto
+options.numc3ds.autosaveMinutes	%s min

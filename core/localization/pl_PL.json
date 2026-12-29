@@ -3190,6 +3190,8 @@
   "tips.trivia.8": "Byłxś na MINECONIE?",
   "tips.trivia.9": "Nikt w Mojang nigdy nie widział twarzy Junkboya.",
   "achievement.tameWolves": "Przywódca stada",
+  "options.numc3ds.autosave": "Autozapis",
+  "options.numc3ds.autosaveMinutes": "%s min",
   "options.numc3ds.hudLocation": "Położenie HUD",
   "options.numc3ds.hudTop": "Górny ekran",
   "options.numc3ds.hudBottom": "Dolny ekran",

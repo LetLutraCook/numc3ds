@@ -1019,6 +1019,9 @@
 #define SEAM_MinecraftGame_soundEngineOffset 0xDC
 #define SEAM_MinecraftGame_pushScreen 0x00226054u
 #define SEAM_MinecraftGame_schedulePopScreen 0x001A82FCu
+#define SEAM_AutosaveTimer_restart 0x00111A10u
+#define SEAM_AutosaveTimer_startStage 0x0011A030u
+#define SEAM_AutosaveTimer_tick 0x002BE118u
 #define SEAM_ScreenStack_processPendingRequests 0x001A88D8u
 #define SEAM_MinecraftGame_screenStackOffset 0x6Cu   /* MinecraftGame+0x6C ScreenStack*, read by schedulePopScreen */
 #define SEAM_MinecraftGame_getClientInstance 0x0022BF04u
