@@ -7,6 +7,7 @@
 #include "../../hook_manager.h"
 #include "../../runtime/system_tick.h"
 #include "../../settings/profiler_settings.h"
+#include "../../state.h"
 
 enum {
     TICKS_PER_SECOND = 268111856u,
@@ -32,6 +33,12 @@ enum {
     TOP_MAX_WIDTH = 392,
     GRAPH_WIDTH = 96,
     GRAPH_HEIGHT = 34,
+    INPUT_BUTTONS = 0x168,
+    BUTTON_SELECT = 0x4,
+    BUTTON_UP = 0x40,
+    BUTTON_DOWN = 0x80,
+    BUTTON_L = 0x200,
+    CONTROLLERS = 4,
     F3_REFRESH_FRAMES = 4, /* laying out text costs more than drawing it */
 };
 
@@ -454,6 +461,46 @@ static void draw_f3(void *screen, const FrameSnapshot *snapshot) {
     }
 }
 
+static bool over_unpaused_hud(void *game) {
+    void *screen = hud;
+    return game && screen &&
+           (reinterpret_cast<void *(*)(void *)>(SEAM_MinecraftGame_getScreen))(game) == screen &&
+           ui_ingame_hud_ready(screen);
+}
+
+/* SELECT while the chosen button is held turns F3 on, and again goes back to what was shown before. SELECT is hidden from the
+   game until it is let go, or it would open a screen */
+static void sample_buttons(void *input, unsigned controller) {
+    reinterpret_cast<void (*)(void *, unsigned)>(SEAM_InputPlatform_sample)(input, controller);
+    static constexpr u32 held[] = {0, BUTTON_DOWN, BUTTON_UP, BUTTON_L};
+    constinit static u32 previous[CONTROLLERS]{};
+    constinit static bool taken[CONTROLLERS]{};
+    constinit static int before_f3{PROFILER_OVERLAY_OFF};
+    if (controller >= CONTROLLERS) {
+        return;
+    }
+    u32 &buttons = *reinterpret_cast<u32 *>(static_cast<u8 *>(input) + INPUT_BUTTONS);
+    const bool pressed = (buttons & ~previous[controller] & BUTTON_SELECT) != 0;
+    previous[controller] = buttons;
+    if (!(buttons & BUTTON_SELECT)) {
+        taken[controller] = false;
+        return;
+    }
+    if (pressed && (buttons & held[profiler_settings_get(PROFILER_F3_BUTTONS)]) && over_unpaused_hud(s->host.minecraft_game)) {
+        taken[controller] = true;
+        if (controller == 0) {
+            const int mode = profiler_settings_get(PROFILER_OVERLAY);
+            if (mode != PROFILER_OVERLAY_F3) {
+                before_f3 = mode;
+            }
+            profiler_settings_set(PROFILER_OVERLAY, mode == PROFILER_OVERLAY_F3 ? before_f3 : PROFILER_OVERLAY_F3);
+        }
+    }
+    if (taken[controller]) {
+        buttons &= ~static_cast<u32>(BUTTON_SELECT);
+    }
+}
+
 /* only draw over the unpaused HUD */
 static void render_overlay(void *game, int display) {
     int mode = profiler_settings_get(PROFILER_OVERLAY);
@@ -508,7 +555,12 @@ static void *on_hud_destroy(void *screen) {
 }
 
 int profiler_overlay_install() {
-    int result =
+    int result = hook_manager_patch_call(SEAM_InputPlatform_sampleCall, 0xEB000CF6u,
+                                         reinterpret_cast<u32>(sample_buttons));
+    if (result) {
+        return result;
+    }
+    result =
         hook_install_pair(&render_hook, SEAM_FrameTimerDisplay_render, on_frame_timer_render, 0xE92D4FF3u, 0xE1A06000u);
     if (result) {
         return result;

@@ -18,6 +18,7 @@ static ProfilerPreference preferences[PROFILER_SETTING_COUNT] = {
     {"numc3ds_profiler_opacity", 75, 0, 100, 1},
     {"numc3ds_profiler_frame_graph", 0, 0, 1, 1},
     {"numc3ds_profiler_screen", PROFILER_SCREEN_BOTTOM, PROFILER_SCREEN_BOTTOM, PROFILER_SCREEN_TOP, 1},
+    {"numc3ds_profiler_f3_buttons", F3_BUTTONS_DOWN, F3_BUTTONS_OFF, F3_BUTTONS_L, 1},
 };
 
 static int valid_value(ProfilerSetting setting, int value) {

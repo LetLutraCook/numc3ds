@@ -2221,6 +2221,8 @@
 #define SEAM_Old3DS_ignoreSavedFancySkies 0x0063335Cu
 #define SEAM_Old3DS_bindGameplayUseToB 0x004A3D64u
 #define SEAM_Old3DS_bindGameplayDropToSyntheticL 0x004A22B4u
+#define SEAM_InputPlatform_sampleCall 0x001080FCu /* (input, controller), before anything acts on the buttons */
+#define SEAM_InputPlatform_sample 0x0010B4DCu
 #define SEAM_InputPlatform_old3dsHook 0x00108120u
 #define SEAM_InputPlatform_updateGamepad 0x00107F30u
 #define SEAM_InputPlatform_old3dsResume 0x00108128u
