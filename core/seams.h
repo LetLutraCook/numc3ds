@@ -2571,6 +2571,13 @@
 #define SEAM_Entity_removeFromLevel 0x005F6828u
 #define SEAM_Font_draw 0x0055DA20u
 #define SEAM_Font_buildRenderText 0x0055C320u
+#define SEAM_Font_addGlyphCall 0x0055C618u
+#define SEAM_Font_addBoldGlyphCall 0x0055C658u
+#define SEAM_Font_glyphVertexCall0 0x0055CB2Cu
+#define SEAM_Font_glyphVertexCall1 0x0055CB88u
+#define SEAM_Font_glyphVertexCall2 0x0055CBD4u
+#define SEAM_Font_glyphVertexCall3 0x0055CC10u
+#define SEAM_Font_addGlyphQuad 0x0071A630u
 #define SEAM_Font_ctor 0x0055ED60u
 #define SEAM_Font_dtor 0x0055F354u
 #define SEAM_Font_loadGlyphMetadata 0x0055E504u
