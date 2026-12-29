@@ -56,6 +56,7 @@
 #include "entity/inventory_sync_fast.h"
 #include "fs/directory_size_fast.h"
 #include "fs/romfs_table_cache.h"
+#include "world/loot_table_fast.h"
 
 #include "entity/entity_fast.h"
 #include "entity/entity_loading_preloads.h"
@@ -223,6 +224,9 @@ int opt_install_hooks() {
         return r;
     }
     if ((r = romfs_table_cache_install())) {
+        return r;
+    }
+    if ((r = loot_table_fast_install())) {
         return r;
     }
 
