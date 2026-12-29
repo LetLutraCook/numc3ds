@@ -2,6 +2,8 @@
 #include "skin_service.h"
 #include "skin_geometry_batch.h"
 #include "skin_picker_hooks.h"
+#include "skin_png_import.h"
+#include "../settings/video_settings.h"
 #include "../world_transfer/world_transfer_fs.h"
 #include "../util/string_util.h"
 #include "../../state.h"
@@ -191,23 +193,122 @@ int skin_service_init() {
     if (!wt_fs_mkdirs(NUMC3DS_SKIN_PACKS_DIR)) {
         return -3;
     }
-    return skin_service_scan_skins();
+    /* the options are not read yet, PNG skins are added when the skin list is built */
+    return skin_service_scan_skins(0);
 }
 
-int skin_service_scan_skins() {
+static int ends_with_png(const char *filename) {
+    unsigned length = text_len(filename);
+    if (length <= 4 || filename[length - 4] != '.') {
+        return 0;
+    }
+    for (unsigned i = 0; i < 3; i++) {
+        if ((filename[length - 3 + i] | 0x20) != "png"[i]) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int has_saved_model(const char *skin_name) {
+    char search_key[64];
+    unsigned key_len = 0;
+    search_key[0] = '\0';
+    append(search_key, sizeof(search_key), &key_len, skin_name);
+    append(search_key, sizeof(search_key), &key_len, "=");
+    const char *found = skin_strstr(s_models_ini_cache, search_key);
+    return found && (found == s_models_ini_cache || found[-1] == '\n');
+}
+
+static int name_is_listed(const char *name) {
+    for (int i = 0; i < s_custom_skin_count; i++) {
+        if (skin_text_equal(s_custom_skins[i].name, name)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static int skin_file_path(char *out, unsigned capacity, const char *directory, const char *name,
+                          const char *extension) {
+    char filename[64];
+    unsigned length = 0;
+    filename[0] = '\0';
+    append(filename, sizeof(filename), &length, name);
+    append(filename, sizeof(filename), &length, extension);
+    return join_path(out, capacity, directory, filename);
+}
+
+static void add_custom_skin(const char *filename, int is_png) {
+    CustomSkinEntry *entry = &s_custom_skins[s_custom_skin_count];
+    char bjson_path[128];
+    int is_dir;
+    int slim_arms = 0;
+    unsigned name_len = text_len(filename) - (is_png ? 4 : 5);
+
+    if (name_len >= sizeof(entry->name)) {
+        name_len = sizeof(entry->name) - 1;
+    }
+    cp(entry->name, filename, name_len);
+    entry->name[name_len] = '\0';
+
+    if (!skin_file_path(bjson_path, sizeof(bjson_path), NUMC3DS_SKINS_DIR, entry->name, ".bjson")) {
+        return;
+    }
+    int own_model = wt_fs_exists(bjson_path, &is_dir) && !is_dir;
+
+    if (is_png) {
+        char png_path[192];
+        /* a .3dst with the same name wins */
+        if (name_is_listed(entry->name) ||
+            !join_path(png_path, sizeof(png_path), NUMC3DS_SKINS_DIR, filename) ||
+            !skin_file_path(entry->texture_path, sizeof(entry->texture_path), NUMC3DS_CONVERTED_SKINS_DIR,
+                            entry->name, ".3dst") ||
+            !skin_png_import(png_path, entry->texture_path, own_model, &slim_arms)) {
+            return;
+        }
+    } else if (!join_path(entry->texture_path, sizeof(entry->texture_path), NUMC3DS_SKINS_DIR, filename)) {
+        return;
+    }
+
+    if (own_model) {
+        unsigned glen = 0;
+        copy_text(entry->geometry_path, bjson_path, sizeof(entry->geometry_path) - 1);
+        entry->geometry_name[0] = '\0';
+        append(entry->geometry_name, sizeof(entry->geometry_name), &glen, "geometry.");
+        append(entry->geometry_name, sizeof(entry->geometry_name), &glen, entry->name);
+        entry->model_type = SKIN_MODEL_CUSTOM_3D;
+    } else {
+        entry->geometry_path[0] = '\0';
+        if (str_ends_with(entry->name, "_Slim") || str_ends_with(entry->name, "_slim")) {
+            entry->model_type = SKIN_MODEL_SLIM;
+        } else if (slim_arms && !has_saved_model(entry->name)) {
+            entry->model_type = SKIN_MODEL_SLIM;
+        } else {
+            entry->model_type = static_cast<u32>(query_model_ini(entry->name));
+        }
+        if (entry->model_type == SKIN_MODEL_SLIM) {
+            copy_text(entry->geometry_name, "geometry.humanoid.customSlim", sizeof(entry->geometry_name) - 1);
+        } else {
+            copy_text(entry->geometry_name, "geometry.humanoid.custom", sizeof(entry->geometry_name) - 1);
+        }
+    }
+
+    entry->is_valid = 1;
+    entry->skin_instance = nullptr;
+    entry->texture_ptr = nullptr;
+    entry->geometry_ptr = nullptr;
+    s_custom_skin_count++;
+}
+
+static void scan_skin_files(int want_png) {
     WtFsDirectory dir;
     WtFsDirectoryEntry entries[WT_FS_DIRECTORY_BATCH];
     int count = 0;
     char filename[128];
-    char bjson_filename[128];
-    char bjson_path[128];
-    int is_dir;
-
-    s_custom_skin_count = 0;
-    load_models_ini();
 
     if (!wt_fs_open_directory(NUMC3DS_SKINS_DIR, &dir)) {
-        return 0;
+        return;
     }
 
     while (wt_fs_read_directory(&dir, entries, WT_FS_DIRECTORY_BATCH, &count) && count > 0) {
@@ -218,61 +319,22 @@ int skin_service_scan_skins() {
             if (!wt_fs_entry_name_utf8(&entries[i], filename, sizeof(filename))) {
                 continue;
             }
-
-            if (str_ends_with(filename, ".3dst")) {
-                CustomSkinEntry *entry = &s_custom_skins[s_custom_skin_count];
-                unsigned name_len = text_len(filename) - 5;
-
-                if (name_len >= sizeof(entry->name)) {
-                    name_len = sizeof(entry->name) - 1;
-                }
-                cp(entry->name, filename, name_len);
-                entry->name[name_len] = '\0';
-
-                if (!join_path(entry->texture_path, sizeof(entry->texture_path), NUMC3DS_SKINS_DIR, filename)) {
-                    continue;
-                }
-
-                bjson_filename[0] = '\0';
-                {
-                    unsigned blen = 0;
-                    append(bjson_filename, sizeof(bjson_filename), &blen, entry->name);
-                    append(bjson_filename, sizeof(bjson_filename), &blen, ".bjson");
-                }
-                if (!join_path(bjson_path, sizeof(bjson_path), NUMC3DS_SKINS_DIR, bjson_filename)) {
-                    continue;
-                }
-
-                if (wt_fs_exists(bjson_path, &is_dir) && !is_dir) {
-                    unsigned glen = 0;
-                    copy_text(entry->geometry_path, bjson_path, sizeof(entry->geometry_path) - 1);
-                    entry->geometry_name[0] = '\0';
-                    append(entry->geometry_name, sizeof(entry->geometry_name), &glen, "geometry.");
-                    append(entry->geometry_name, sizeof(entry->geometry_name), &glen, entry->name);
-                    entry->model_type = SKIN_MODEL_CUSTOM_3D;
-                } else {
-                    entry->geometry_path[0] = '\0';
-                    entry->model_type = (str_ends_with(entry->name, "_Slim") || str_ends_with(entry->name, "_slim"))
-                                            ? static_cast<int>(SKIN_MODEL_SLIM)
-                                            : static_cast<u32>(query_model_ini(entry->name));
-                    if (entry->model_type == SKIN_MODEL_SLIM) {
-                        copy_text(entry->geometry_name, "geometry.humanoid.customSlim",
-                                  sizeof(entry->geometry_name) - 1);
-                    } else {
-                        copy_text(entry->geometry_name, "geometry.humanoid.custom", sizeof(entry->geometry_name) - 1);
-                    }
-                }
-
-                entry->is_valid = 1;
-                entry->skin_instance = nullptr;
-                entry->texture_ptr = nullptr;
-                entry->geometry_ptr = nullptr;
-                s_custom_skin_count++;
+            if (want_png ? filename[0] != '.' && ends_with_png(filename) : str_ends_with(filename, ".3dst")) {
+                add_custom_skin(filename, want_png);
             }
         }
     }
 
     wt_fs_close_directory(&dir);
+}
+
+int skin_service_scan_skins(int include_png) {
+    s_custom_skin_count = 0;
+    load_models_ini();
+    scan_skin_files(0);
+    if (include_png && wt_fs_mkdirs(NUMC3DS_CONVERTED_SKINS_DIR)) {
+        scan_skin_files(1);
+    }
     return s_custom_skin_count;
 }
 
@@ -784,7 +846,7 @@ static void load_sdmc_loose_skins(void *repo) {
         u32 count;
     } span;
 
-    count = skin_service_scan_skins();
+    count = skin_service_scan_skins(video_settings_get(VIDEO_PNG_SKINS));
     if (count <= 0) {
         return;
     }

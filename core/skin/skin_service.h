@@ -4,7 +4,7 @@
 #include "skin_types.h"
 
 int skin_service_init();
-int skin_service_scan_skins();
+int skin_service_scan_skins(int include_png);
 int skin_service_get_count();
 CustomSkinEntry *skin_service_get_entry(int index);
 CustomSkinEntry *skin_service_get_hovered_entry();
