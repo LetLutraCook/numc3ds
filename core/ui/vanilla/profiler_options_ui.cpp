@@ -21,9 +21,12 @@ static const char *const corner_names[] = {"Top left", "Top right", "Bottom left
 
 static const char *const screen_names[] = {"Bottom", "Top"};
 
+static const char *const f3_names[] = {"Off", "Down + SELECT", "Up + SELECT", "L + SELECT"};
+
 static ProfilerSlider sliders[] = {
     {PROFILER_OVERLAY, "options.numc3ds.profilerOverlay", "Overlay", overlay_names, nullptr, nullptr},
     {PROFILER_SCREEN, "options.numc3ds.profilerScreen", "Overlay screen", screen_names, nullptr, nullptr},
+    {PROFILER_F3_BUTTONS, "options.numc3ds.profilerF3Buttons", "F3 buttons", f3_names, nullptr, nullptr},
     {PROFILER_CORNER, "options.numc3ds.profilerCorner", "Overlay corner", corner_names, nullptr, nullptr},
     {PROFILER_SCALE, "options.numc3ds.profilerScale", "Overlay scale", nullptr, "%", nullptr},
     {PROFILER_OPACITY, "options.numc3ds.profilerOpacity", "Background opacity", nullptr, "%", nullptr},
@@ -74,11 +77,15 @@ static void slider_caption(void *context, char *text, unsigned capacity) {
         static constexpr const char *corner_keys[] = {"numc3ds.profiler.topLeft", "numc3ds.profiler.topRight",
                                                        "numc3ds.profiler.bottomLeft", "numc3ds.profiler.bottomRight"};
         static constexpr const char *screen_keys[] = {"numc3ds.profiler.screenBottom", "numc3ds.profiler.screenTop"};
+        static constexpr const char *f3_keys[] = {"numc3ds.profiler.off", "numc3ds.profiler.f3Down",
+                                                  "numc3ds.profiler.f3Up", "numc3ds.profiler.f3L"};
         const char *const *keys = corner_keys;
         if (slider->setting == PROFILER_OVERLAY) {
             keys = overlay_keys;
         } else if (slider->setting == PROFILER_SCREEN) {
             keys = screen_keys;
+        } else if (slider->setting == PROFILER_F3_BUTTONS) {
+            keys = f3_keys;
         }
         int choice = index < 0 ? 0 : index;
         ui_localized_label(display, sizeof(display), keys[choice], slider->names[choice]);
