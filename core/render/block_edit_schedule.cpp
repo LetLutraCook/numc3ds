@@ -323,6 +323,9 @@ static void publish_ready_groups(EditSchedule *schedule) {
     }
 }
 
+/* a builder without a schedule can not be told from a destroyed one */
+constinit static int untracked_builders{};
+
 static void *construct(void *builder, void *level, void *renderer, void *camera) {
     void *result = reinterpret_cast<void *(*)(void *, void *, void *, void *)>(constructor_hook.trampoline)(
         builder, level, renderer, camera);
@@ -339,6 +342,8 @@ static void *construct(void *builder, void *level, void *renderer, void *camera)
         schedule->build_limit = 2 * mesh_workers;
         schedule->next = schedules;
         schedules = schedule;
+    } else {
+        untracked_builders = 1;
     }
     return result;
 }
@@ -651,7 +656,11 @@ static void complete(void *job) {
     void *builder = capture[1];
     EditSchedule *schedule = find_schedule(builder);
     if (!schedule) {
-        reinterpret_cast<void (*)(void *)>(completion_hook.trampoline)(job);
+        /* leaving a world can destroy the builder while a mesh is still being built. publishing it would write into
+           the freed builder, so the mesh is dropped and job cleanup releases the chunk */
+        if (untracked_builders) {
+            reinterpret_cast<void (*)(void *)>(completion_hook.trampoline)(job);
+        }
         return;
     }
     if (schedule->queued_builds) {
