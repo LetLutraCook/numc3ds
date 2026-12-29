@@ -7,10 +7,12 @@ enum ProfilerSetting {
     PROFILER_SCALE,
     PROFILER_OPACITY,
     PROFILER_FRAME_GRAPH,
+    PROFILER_SCREEN,
     PROFILER_SETTING_COUNT
 };
 
-enum { PROFILER_OVERLAY_OFF, PROFILER_OVERLAY_FPS, PROFILER_OVERLAY_FULL };
+enum { PROFILER_OVERLAY_OFF, PROFILER_OVERLAY_FPS, PROFILER_OVERLAY_FULL, PROFILER_OVERLAY_F3 };
+enum { PROFILER_SCREEN_BOTTOM, PROFILER_SCREEN_TOP };
 
 int profiler_settings_get(ProfilerSetting setting);
 void profiler_settings_set(ProfilerSetting setting, int value);

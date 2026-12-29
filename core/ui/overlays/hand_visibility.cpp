@@ -1,5 +1,6 @@
 #include "../../../diagnostics/messages.h"
 #include "hand_visibility.h"
+#include "profiler_overlay.h"
 
 constinit static NuMC3DS_Hook state_item_in_hand_render{};
 constinit static NuMC3DS_Hook state_top_hud_render{};
@@ -35,6 +36,7 @@ static void on_item_in_hand_render(void *renderer, float tick) {
         (reinterpret_cast<GuiShaderColorFn>(SEAM_GuiComponent_setShaderColor))(
             reinterpret_cast<void *>(SEAM_UiShaderColorGlobal), reinterpret_cast<const void *>(SEAM_UiWhiteColor));
     }
+    profiler_overlay_render_top(screen);
 }
 
 int hand_visibility_install_hook() {
