@@ -1,4 +1,5 @@
 #include <atomic>
+#include "f3_lines.h"
 #include "profiler_overlay.h"
 #include "ui_runtime.h"
 #include "seams.h"
@@ -30,6 +31,8 @@ enum {
     MAX_WIDTH = 312,
     GRAPH_WIDTH = 96,
     GRAPH_HEIGHT = 34,
+    F3_LINE_HEIGHT = 11,
+    F3_REFRESH_FRAMES = 4, /* laying out text costs more than drawing it */
 };
 
 /* adapted from DebugOverlay, OverlayMetrics, and AdvancedOverlay in the Old 3DS patcher, count presented
@@ -76,6 +79,9 @@ constinit static NuMC3DS_Hook vblank_hook{}, render_hook{}, gate_hook{}, bottom_
 constinit static OverlayState state{};
 constinit static std::atomic<void *> hud{};
 constinit static UiCachedText lines[MAX_LINES]{};
+constinit static UiCachedText f3_lines[F3_LINES + 1]{};
+constinit static unsigned f3_age{};
+constinit static int f3_ready{};
 
 static int update_frame_stats(FrameStats *stats, u64 tick) {
     u64 interval = tick - stats->last_tick;
@@ -380,6 +386,47 @@ static void draw_overlay(void *screen, int mode, const FrameSnapshot *snapshot) 
     }
 }
 
+/* like Java, each line has its own background */
+static void draw_f3(void *screen, const FrameSnapshot *snapshot) {
+    static constexpr Color white = {1.0f, 1.0f, 1.0f, 1.0f};
+    if (f3_age++ % F3_REFRESH_FRAMES == 0) {
+        char text[F3_LINES][F3_LINE_SIZE];
+        f3_ready = f3_lines_format(text);
+        for (unsigned i = 0; f3_ready && i < F3_LINES; i++) {
+            ui_cached_text_set(screen, &f3_lines[i + 1], text[i]);
+        }
+        format_timing(text[0], sizeof(text[0]), snapshot, 0);
+        ui_cached_text_set(screen, &f3_lines[0], text[0]);
+    }
+    const unsigned count = f3_ready ? F3_LINES + 1 : 1;
+    const float scale = static_cast<float>(profiler_settings_get(PROFILER_SCALE)) * 0.01f;
+    const Color background = {20.0f / 255.0f, 20.0f / 255.0f, 20.0f / 255.0f,
+                              static_cast<float>(profiler_settings_get(PROFILER_OPACITY)) * 0.01f};
+    const int corner = profiler_settings_get(PROFILER_CORNER);
+    const int graph = profiler_settings_get(PROFILER_FRAME_GRAPH) != 0;
+    const float step = static_cast<float>(F3_LINE_HEIGHT) * scale;
+    const float height = static_cast<float>(count) * step + (graph ? static_cast<float>(GRAPH_HEIGHT) * scale : 0.0f);
+    const float top = (corner & 2) ? 237.0f - height : 1.0f;
+    for (unsigned i = 0; i < count; i++) {
+        float line_scale = scale;
+        int width = ui_cached_text_width_scaled(screen, &f3_lines[i], scale);
+        if (width > MAX_WIDTH) {
+            line_scale *= static_cast<float>(MAX_WIDTH) / static_cast<float>(width);
+            width = MAX_WIDTH;
+        }
+        const int left = (corner & 1) ? MAX_WIDTH + 4 - width : 1;
+        const float y = top + static_cast<float>(i) * step;
+        ui_fill(screen, left, static_cast<int>(y), left + width + 3, static_cast<int>(y + step), &background);
+        ui_cached_text_draw_scaled(screen, &f3_lines[i], static_cast<float>(left) + 1.0f, y + 1.0f, 1.0f, line_scale,
+                                   &white);
+    }
+    if (graph) {
+        const float width = static_cast<float>(GRAPH_WIDTH) * scale;
+        draw_frame_graph((corner & 1) ? static_cast<float>(MAX_WIDTH) + 5.0f - width : 3.0f,
+                         top + static_cast<float>(count) * step + 2.0f, scale);
+    }
+}
+
 /* FrameTimerDisplay::render runs every frame, so only draw over the unpaused HUD */
 static void on_frame_timer_render(void *, void *game) {
     int mode = profiler_settings_get(PROFILER_OVERLAY);
@@ -397,6 +444,10 @@ static void on_frame_timer_render(void *, void *game) {
     if (mode == PROFILER_OVERLAY_FULL && snapshot.valid && state.read_sequence != sequence) {
         state.read_sequence = sequence;
         refresh_heaps();
+    }
+    if (mode == PROFILER_OVERLAY_F3) {
+        draw_f3(screen, &snapshot);
+        return;
     }
     draw_overlay(screen, mode, &snapshot);
 }

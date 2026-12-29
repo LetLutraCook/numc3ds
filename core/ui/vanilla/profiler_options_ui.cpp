@@ -16,7 +16,7 @@ struct ProfilerSlider {
     void *slider;
 };
 
-static const char *const overlay_names[] = {"Off", "FPS", "Full"};
+static const char *const overlay_names[] = {"Off", "FPS", "Full", "F3"};
 static const char *const corner_names[] = {"Top left", "Top right", "Bottom left", "Bottom right"};
 
 static ProfilerSlider sliders[] = {
@@ -67,7 +67,7 @@ static void slider_caption(void *context, char *text, unsigned capacity) {
     if (slider->names) {
         int index = value - profiler_settings_minimum(slider->setting);
         static constexpr const char *overlay_keys[] = {"numc3ds.profiler.off", "numc3ds.profiler.fps",
-                                                        "numc3ds.profiler.full"};
+                                                        "numc3ds.profiler.full", "numc3ds.profiler.f3"};
         static constexpr const char *corner_keys[] = {"numc3ds.profiler.topLeft", "numc3ds.profiler.topRight",
                                                        "numc3ds.profiler.bottomLeft", "numc3ds.profiler.bottomRight"};
         const char *const *keys = slider->setting == PROFILER_OVERLAY ? overlay_keys : corner_keys;

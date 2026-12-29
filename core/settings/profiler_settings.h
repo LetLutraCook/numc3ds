@@ -10,7 +10,7 @@ enum ProfilerSetting {
     PROFILER_SETTING_COUNT
 };
 
-enum { PROFILER_OVERLAY_OFF, PROFILER_OVERLAY_FPS, PROFILER_OVERLAY_FULL };
+enum { PROFILER_OVERLAY_OFF, PROFILER_OVERLAY_FPS, PROFILER_OVERLAY_FULL, PROFILER_OVERLAY_F3 };
 
 int profiler_settings_get(ProfilerSetting setting);
 void profiler_settings_set(ProfilerSetting setting, int value);

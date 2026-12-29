@@ -12,7 +12,7 @@ struct ProfilerPreference {
 };
 
 static ProfilerPreference preferences[PROFILER_SETTING_COUNT] = {
-    {"numc3ds_profiler_overlay", PROFILER_OVERLAY_OFF, PROFILER_OVERLAY_OFF, PROFILER_OVERLAY_FULL, 1},
+    {"numc3ds_profiler_overlay", PROFILER_OVERLAY_OFF, PROFILER_OVERLAY_OFF, PROFILER_OVERLAY_F3, 1},
     {"numc3ds_profiler_corner", 0, 0, 3, 1},
     {"numc3ds_profiler_scale", 100, 50, 125, 5},
     {"numc3ds_profiler_opacity", 75, 0, 100, 1},
