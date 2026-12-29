@@ -1,5 +1,6 @@
 options.hideHand	Hide Hand
 options.fog	Fog
+options.numc3ds.fastStructureSearch	Fast Structure Search
 options.showAdvancedVideoSettings	Show Advanced Video Settings #
 options.transparentleaves	Fancy Leaves #
 options.renderClouds	Clouds #
