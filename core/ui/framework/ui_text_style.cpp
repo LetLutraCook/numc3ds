@@ -5,6 +5,7 @@
 #include "hook_manager.h"
 #include "ui_disabled_style.h"
 #include "ui_text_shadow.h"
+#include "ui/text/italic_text.h"
 #include "ui_button_pack_colors.h"
 #include "../vanilla/inventory_slot_feedback.h"
 #include "../inventory/chest_layout.h"
@@ -270,5 +271,8 @@ int ui_text_style_install_hooks() {
         return result;
     }
     result = ui_disabled_style_install_hooks();
-    return result ? result : ui_text_shadow_install();
+    if (!result) {
+        result = ui_text_shadow_install();
+    }
+    return result ? result : italic_text_install();
 }
