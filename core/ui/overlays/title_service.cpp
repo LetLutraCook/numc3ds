@@ -133,7 +133,8 @@ static float actionbar_alpha(u32 elapsed) {
 
 static void draw_faded_shadow(void *screen, UiCachedText *cache, float x, float y, float scale, float alpha) {
     Color text = {1.0f, 1.0f, 1.0f, alpha};
-    ui_cached_text_draw_scaled(screen, cache, x, y, 1.0f, scale, &text);
+    /* centring an odd width gives half a pixel, which garbles the letters */
+    ui_cached_text_draw_scaled(screen, cache, static_cast<float>(static_cast<int>(x)), y, 1.0f, scale, &text);
 }
 
 void title_service_render(void *screen) {
