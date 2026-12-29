@@ -49,6 +49,7 @@
 #include "ui/vanilla/options_ui.h"
 #include "ui/overlays/hand_visibility.h"
 #include "ui/overlays/experience_hud.h"
+#include "ui/overlays/chat_layout.h"
 #include "ui/overlays/hud_text.h"
 #include "ui/vanilla/progress_screen_ui.h"
 #include "ui/vanilla/main_menu_buttons.h"
@@ -213,6 +214,8 @@ static const SubsystemRegistration subsystems[] = {
     {"options_file", options_file_install},
     {"options_ui", options_ui_install_hooks},
     {"hand_visibility", hand_visibility_install_hook},
+    /* replaces the stock bottom screen, so the other bottom screen hooks layer over it */
+    {"chat_layout", chat_layout_install},
     {"experience_hud", experience_hud_install},
     {"hud_text", hud_text_install},
     {"progress_screen_ui", progress_screen_ui_install_hooks},

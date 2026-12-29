@@ -10,9 +10,8 @@ options.graphics.fast	Semplificata #
 options.graphics.fancy	Avanzata #
 options.off	No #
 options.renderWeather	Meteo	#
-options.numc3ds.hudLocation	Posizione HUD
-options.numc3ds.hudTop	Schermo superiore
-options.numc3ds.hudBottom	Schermo inferiore
+options.numc3ds.chatLayout	Layout con chat
+chat.numc3ds.tapToType	Tocca per scrivere
 options.numc3ds.chatSize	Dimensione chat
 options.numc3ds.chatSmall	Piccola
 options.numc3ds.chatMedium	Media

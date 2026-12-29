@@ -19,9 +19,8 @@ options.particles.reduced	Reduced
 options.numc3ds.skipLeaveWrites	Skip Unused Chunk Writes
 options.entityRenderDistance	Entity Render Distance
 options.unlimited	Unlimited
-options.numc3ds.hudLocation	HUD location
-options.numc3ds.hudTop	Top screen
-options.numc3ds.hudBottom	Bottom screen
+options.numc3ds.chatLayout	Chat Layout
+chat.numc3ds.tapToType	Tap to enter message
 options.numc3ds.keepLootTables	Keep Loot Tables
 options.numc3ds.chatSize	Chat Size
 options.numc3ds.chatSmall	Small

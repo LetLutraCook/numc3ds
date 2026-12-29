@@ -10,9 +10,8 @@ options.graphics.fast	Rapides #
 options.graphics.fancy	Élaborés #
 options.off	OFF #
 options.renderWeather	Météo	#
-options.numc3ds.hudLocation	Position du HUD
-options.numc3ds.hudTop	Écran supérieur
-options.numc3ds.hudBottom	Écran inférieur
+options.numc3ds.chatLayout	Disposition avec chat
+chat.numc3ds.tapToType	Touchez pour écrire
 options.numc3ds.chatSize	Taille du chat
 options.numc3ds.chatSmall	Petite
 options.numc3ds.chatMedium	Moyenne

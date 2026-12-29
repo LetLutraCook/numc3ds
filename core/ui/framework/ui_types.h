@@ -180,16 +180,31 @@ struct UiOptionsScreenView {
 };
 
 struct UiInGamePlayScreenView {
-    u8 reserved00[0xB8];
+    u8 reserved00[0x94];
+    void *armor;
+    u8 reserved98[0x18];
+    void *hotbar;
+    u8 reservedB4[4];
     u32 hud_delay_timer;
-    u8 reservedBC[0x10];
+    void *inventory_button;
+    u8 reservedC0[4];
+    void *crafting_button;
+    u8 reservedC8[4];
     void *pause_button;
     u8 reservedD0[8];
     void *map_sprites[32];
     void *nether_map_sprite;
     u8 reserved15c[0x90];
     int map_sector;
+    u8 reserved1f0[8];
+    void *coordinate_text;
+    u8 reserved1fc[4];
+    int coordinates[3];
 };
+static_assert(offsetof(UiInGamePlayScreenView, hud_delay_timer) == 0xB8);
+static_assert(offsetof(UiInGamePlayScreenView, pause_button) == 0xCC);
+static_assert(offsetof(UiInGamePlayScreenView, coordinate_text) == 0x1F8);
+static_assert(offsetof(UiInGamePlayScreenView, coordinates) == 0x200);
 
 struct UiContainerInventoryScreenView {
     u8 reserved00[0x90];

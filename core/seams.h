@@ -1053,10 +1053,13 @@
 #define SEAM_InGamePlayScreen_render 0x00678FD0u
 #define SEAM_InGamePlayScreen_renderTopHud 0x00676F34u
 #define SEAM_HudScreen_renderHealthCall 0x00676F6Cu
+#define SEAM_HudScreen_renderArmorCall 0x00676F80u
 #define SEAM_HudScreen_renderFoodCall 0x00676F94u
+#define SEAM_HudScreen_renderAirCall 0x00676FA8u
 #define SEAM_HudScreen_renderExperienceCall 0x00676FBCu
-#define SEAM_HudHealth_drawQuadsCall 0x00674764u
-#define SEAM_HudFood_drawQuadsCall 0x006753F0u
+#define SEAM_HudScreen_renderMountHealthCall 0x00676FD0u
+#define SEAM_HudScreen_renderMountJumpCall 0x00676FE4u
+#define SEAM_GuiData_selectTouchedHotbarSlot 0x0062CFC4u
 #define SEAM_HudComponent_drawQuads 0x0028B9FCu
 #define SEAM_Player_getExperienceLevel 0x00726998u
 #define SEAM_InGamePlayScreen_allowsHotbarInput 0x0073D354u

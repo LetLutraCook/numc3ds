@@ -4,6 +4,7 @@
 
 #include "hook_manager.h"
 #include "seams.h"
+#include "ui_runtime.h"
 #include "ui_types.h"
 #include "../inventory/inventory_close.h"
 
@@ -36,6 +37,13 @@ int process_pending_requests(ScreenStackView *stack) {
 }
 
 }  // namespace
+
+bool ui_screen_on_top(void *screen) {
+    auto *game = static_cast<u8 *>(ui_screen_game(screen));
+    const auto *stack = game ? *reinterpret_cast<ScreenStackView **>(game + SEAM_MinecraftGame_screenStackOffset)
+                             : nullptr;
+    return stack && stack->screens.begin != stack->screens.end && stack->screens.end[-1].object == screen;
+}
 
 int ui_screen_stack_install() {
     return hook_install_pair(&pending_requests_hook, SEAM_ScreenStack_processPendingRequests, process_pending_requests,

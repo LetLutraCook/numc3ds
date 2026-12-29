@@ -10,9 +10,8 @@ options.graphics.fast	Быстрая #
 options.graphics.fancy	Причудливое #
 options.off	Выкл. #
 options.renderWeather	Погода	#
-options.numc3ds.hudLocation	Расположение интерфейса
-options.numc3ds.hudTop	Верхний экран
-options.numc3ds.hudBottom	Нижний экран
+options.numc3ds.chatLayout	Раскладка с чатом
+chat.numc3ds.tapToType	Нажмите, чтобы написать
 options.numc3ds.chatSize	Размер чата
 options.numc3ds.chatSmall	Маленький
 options.numc3ds.chatMedium	Средний

@@ -10,9 +10,8 @@ options.graphics.fast	빠르게 #
 options.graphics.fancy	장식용 #
 options.off	끄기 #
 options.renderWeather	날씨	#
-options.numc3ds.hudLocation	HUD 위치
-options.numc3ds.hudTop	위 화면
-options.numc3ds.hudBottom	아래 화면
+options.numc3ds.chatLayout	채팅 배치
+chat.numc3ds.tapToType	눌러서 메시지 입력
 options.numc3ds.chatSize	채팅 크기
 options.numc3ds.chatSmall	작게
 options.numc3ds.chatMedium	중간
