@@ -62,14 +62,16 @@ static float wrap_degrees(float angle) {
     return angle - 360.0f * static_cast<float>(floor_of((angle + 180.0f) / 360.0f));
 }
 
-static void format_facing(char *text, float pitch, float yaw) {
+static void format_facing(char *text, char *angles, float pitch, float yaw) {
     static constexpr const char *directions[] = {"south (Towards positive Z)", "west (Towards negative X)",
                                                  "north (Towards negative Z)", "east (Towards positive X)"};
     yaw = wrap_degrees(yaw);
     Line line(text);
-    line << "Facing: " << directions[floor_of(yaw / 90.0f + 0.5f) & 3] << " (";
-    line.decimal(yaw, 1) << " / ";
-    line.decimal(pitch, 1) << ")";
+    line << "Facing: " << directions[floor_of(yaw / 90.0f + 0.5f) & 3];
+    Line numbers(angles);
+    numbers << "(";
+    numbers.decimal(yaw, 1) << " / ";
+    numbers.decimal(pitch, 1) << ")";
 }
 
 int f3_lines_format(char lines[F3_LINES][F3_LINE_SIZE]) {
@@ -96,13 +98,13 @@ int f3_lines_format(char lines[F3_LINES][F3_LINE_SIZE]) {
     Line(lines[2]) << "Chunk: " << (block[0] & SECTION_MASK) << " " << (block[1] & SECTION_MASK) << " "
                    << (block[2] & SECTION_MASK) << " in " << (block[0] >> SECTION_SHIFT) << " "
                    << (block[1] >> SECTION_SHIFT) << " " << (block[2] >> SECTION_SHIFT);
-    format_facing(lines[3], player->rotation[0], player->rotation[1]);
+    format_facing(lines[F3_FACING], lines[F3_ANGLES], player->rotation[0], player->rotation[1]);
 
     const u8 *biome = reinterpret_cast<ReadBiome>(SEAM_BlockSource_getBiome)(player->region, block);
     const char *name = biome ? *reinterpret_cast<const char *const *>(biome + BIOME_NAME) : nullptr;
-    Line(lines[4]) << "Biome: " << (name ? name : "--");
+    Line(lines[5]) << "Biome: " << (name ? name : "--");
 
-    Line light(lines[5]);
+    Line light(lines[6]);
     light << "Light: ";
     if (block[1] < 0 || block[1] >= WORLD_HEIGHT) {
         light << "--";

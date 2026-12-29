@@ -28,10 +28,10 @@ enum {
     FREE_NODE_NEXT = 3,
     FONT_LINE_HEIGHT = 14,
     MAX_LINES = 6,
-    MAX_WIDTH = 312,
+    BOTTOM_MAX_WIDTH = 312,
+    TOP_MAX_WIDTH = 392,
     GRAPH_WIDTH = 96,
     GRAPH_HEIGHT = 34,
-    F3_LINE_HEIGHT = 11,
     F3_REFRESH_FRAMES = 4, /* laying out text costs more than drawing it */
 };
 
@@ -81,7 +81,10 @@ constinit static std::atomic<void *> hud{};
 constinit static UiCachedText lines[MAX_LINES]{};
 constinit static UiCachedText f3_lines[F3_LINES + 1]{};
 constinit static unsigned f3_age{};
-constinit static int f3_ready{};
+constinit static unsigned f3_count{};
+constinit static float f3_scale{};
+constinit static int f3_width{}, f3_split{};
+constinit static int max_width{BOTTOM_MAX_WIDTH};
 
 static int update_frame_stats(FrameStats *stats, u64 tick) {
     u64 interval = tick - stats->last_tick;
@@ -362,16 +365,16 @@ static void draw_overlay(void *screen, int mode, const FrameSnapshot *snapshot) 
             width = line_width;
         }
     }
-    if (width > MAX_WIDTH) {
-        scale *= static_cast<float>(MAX_WIDTH) / static_cast<float>(width);
-        width = MAX_WIDTH;
+    if (width > max_width) {
+        scale *= static_cast<float>(max_width) / static_cast<float>(width);
+        width = max_width;
     }
     if (graph && width < static_cast<int>(static_cast<int>(GRAPH_WIDTH) * scale)) {
         width = static_cast<int>(static_cast<int>(GRAPH_WIDTH) * scale);
     }
     int height =
         static_cast<int>(static_cast<float>(count * FONT_LINE_HEIGHT + (graph ? GRAPH_HEIGHT : 0)) * scale) + 3;
-    int left = (corner & 1) ? MAX_WIDTH - width : 1;
+    int left = (corner & 1) ? max_width - width : 1;
     int top = (corner & 2) ? 239 - height : 1;
     Color background = {20.0f / 255.0f, 20.0f / 255.0f, 20.0f / 255.0f, opacity};
     ui_fill(screen, left, top, left + width + 7, top + height - 1, &background);
@@ -386,56 +389,81 @@ static void draw_overlay(void *screen, int mode, const FrameSnapshot *snapshot) 
     }
 }
 
+/* the angles join the direction while they fit. once they did not they stay apart, or turning around would make the lines
+   jump */
+static void refresh_f3(void *screen, const FrameSnapshot *snapshot, float scale) {
+    char text[F3_LINES][F3_LINE_SIZE];
+    format_timing(text[0], sizeof(text[0]), snapshot, 0);
+    ui_cached_text_set(screen, &f3_lines[0], text[0]);
+    f3_count = 1;
+    if (!f3_lines_format(text)) {
+        return;
+    }
+    if (f3_scale != scale || f3_width != max_width) {
+        f3_scale = scale;
+        f3_width = max_width;
+        f3_split = 0;
+    }
+    for (unsigned i = 0; i < F3_LINES; i++) {
+        UiCachedText *line = &f3_lines[f3_count++];
+        if (i == F3_FACING && !f3_split) {
+            char joined[F3_LINE_SIZE * 2];
+            unsigned length = 0;
+            joined[0] = 0;
+            append(joined, sizeof(joined), &length, text[F3_FACING]);
+            append(joined, sizeof(joined), &length, " ");
+            append(joined, sizeof(joined), &length, text[F3_ANGLES]);
+            ui_cached_text_set(screen, line, joined);
+            if (ui_cached_text_width_scaled(screen, line, scale) <= max_width) {
+                i = F3_ANGLES;
+                continue;
+            }
+            f3_split = 1;
+        }
+        ui_cached_text_set(screen, line, text[i]);
+    }
+}
+
 /* like Java, each line has its own background */
 static void draw_f3(void *screen, const FrameSnapshot *snapshot) {
     static constexpr Color white = {1.0f, 1.0f, 1.0f, 1.0f};
-    if (f3_age++ % F3_REFRESH_FRAMES == 0) {
-        char text[F3_LINES][F3_LINE_SIZE];
-        f3_ready = f3_lines_format(text);
-        for (unsigned i = 0; f3_ready && i < F3_LINES; i++) {
-            ui_cached_text_set(screen, &f3_lines[i + 1], text[i]);
-        }
-        format_timing(text[0], sizeof(text[0]), snapshot, 0);
-        ui_cached_text_set(screen, &f3_lines[0], text[0]);
-    }
-    const unsigned count = f3_ready ? F3_LINES + 1 : 1;
     const float scale = static_cast<float>(profiler_settings_get(PROFILER_SCALE)) * 0.01f;
+    if (f3_age++ % F3_REFRESH_FRAMES == 0) {
+        refresh_f3(screen, snapshot, scale);
+    }
     const Color background = {20.0f / 255.0f, 20.0f / 255.0f, 20.0f / 255.0f,
                               static_cast<float>(profiler_settings_get(PROFILER_OPACITY)) * 0.01f};
     const int corner = profiler_settings_get(PROFILER_CORNER);
     const int graph = profiler_settings_get(PROFILER_FRAME_GRAPH) != 0;
-    const float step = static_cast<float>(F3_LINE_HEIGHT) * scale;
-    const float height = static_cast<float>(count) * step + (graph ? static_cast<float>(GRAPH_HEIGHT) * scale : 0.0f);
-    const float top = (corner & 2) ? 237.0f - height : 1.0f;
-    for (unsigned i = 0; i < count; i++) {
-        float line_scale = scale;
-        int width = ui_cached_text_width_scaled(screen, &f3_lines[i], scale);
-        if (width > MAX_WIDTH) {
-            line_scale *= static_cast<float>(MAX_WIDTH) / static_cast<float>(width);
-            width = MAX_WIDTH;
-        }
-        const int left = (corner & 1) ? MAX_WIDTH + 4 - width : 1;
-        const float y = top + static_cast<float>(i) * step;
-        ui_fill(screen, left, static_cast<int>(y), left + width + 3, static_cast<int>(y + step), &background);
-        ui_cached_text_draw_scaled(screen, &f3_lines[i], static_cast<float>(left) + 1.0f, y + 1.0f, 1.0f, line_scale,
-                                   &white);
+    /* whole pixels, so that all lines look the same */
+    const int step = static_cast<int>(static_cast<float>(FONT_LINE_HEIGHT) * scale + 0.5f);
+    const int height = static_cast<int>(f3_count) * step +
+                       (graph ? static_cast<int>(static_cast<float>(GRAPH_HEIGHT) * scale) : 0);
+    int y = (corner & 2) ? 238 - height : 1;
+    for (unsigned i = 0; i < f3_count; i++, y += step) {
+        const int width = ui_cached_text_width_scaled(screen, &f3_lines[i], scale);
+        const int left = (corner & 1) ? max_width + 4 - width : 1;
+        ui_fill(screen, left, y, left + width + 3, y + step, &background);
+        ui_cached_text_draw_scaled(screen, &f3_lines[i], static_cast<float>(left + 1), static_cast<float>(y + 2), 1.0f,
+                                   scale, &white);
     }
     if (graph) {
         const float width = static_cast<float>(GRAPH_WIDTH) * scale;
-        draw_frame_graph((corner & 1) ? static_cast<float>(MAX_WIDTH) + 5.0f - width : 3.0f,
-                         top + static_cast<float>(count) * step + 2.0f, scale);
+        draw_frame_graph((corner & 1) ? static_cast<float>(max_width) + 5.0f - width : 3.0f, static_cast<float>(y + 2),
+                         scale);
     }
 }
 
-/* FrameTimerDisplay::render runs every frame, so only draw over the unpaused HUD */
-static void on_frame_timer_render(void *, void *game) {
+/* only draw over the unpaused HUD */
+static void render_overlay(void *game, int display) {
     int mode = profiler_settings_get(PROFILER_OVERLAY);
     void *screen = hud;
-    if (mode == PROFILER_OVERLAY_OFF || !game || !screen ||
+    if (mode == PROFILER_OVERLAY_OFF || profiler_settings_get(PROFILER_SCREEN) != display || !game || !screen ||
         (reinterpret_cast<void *(*)(void *)>(SEAM_MinecraftGame_getScreen))(game) != screen ||
         !ui_ingame_hud_ready(screen)) {
         return;
     }
+    max_width = display == PROFILER_SCREEN_TOP ? TOP_MAX_WIDTH : BOTTOM_MAX_WIDTH;
     FrameSnapshot snapshot;
     u32 sequence;
     if (!read_published(&snapshot, &sequence)) {
@@ -450,6 +478,15 @@ static void on_frame_timer_render(void *, void *game) {
         return;
     }
     draw_overlay(screen, mode, &snapshot);
+}
+
+/* FrameTimerDisplay::render runs every frame, with the bottom screen as its target */
+static void on_frame_timer_render(void *, void *game) {
+    render_overlay(game, PROFILER_SCREEN_BOTTOM);
+}
+
+void profiler_overlay_render_top(void *screen) {
+    render_overlay(ui_screen_game(screen), PROFILER_SCREEN_TOP);
 }
 
 /* entry uses the native end-frame registers and stack, branch to
