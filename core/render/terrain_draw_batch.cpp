@@ -1,5 +1,6 @@
 #include "terrain_draw_batch.h"
 #include "terrain_direct_draw.h"
+#include "held_light.h"
 #include "terrain_mesh_culling.h"
 #include "terrain_spatial_order.h"
 #include "../hook_manager.h"
@@ -106,6 +107,7 @@ static void one_sided_end(u32 *start) {
 
 /* Adjacent selected ranges share their material, textures, mesh and index buffer */
 static void emit(void *chunk, int layer, int fog, void *material, void *texture, void *second_texture) {
+    held_light_section(chunk);
     unsigned char *bytes = static_cast<unsigned char *>(chunk);
     if (static_cast<unsigned>(layer) >= LAYERS || bytes[CHUNK_MESH + MESH_PRIMITIVE] != QUADS) {
         native_emit(chunk, layer, fog, material, texture, second_texture);

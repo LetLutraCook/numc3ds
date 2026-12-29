@@ -675,6 +675,7 @@
 #define SEAM_Entity_isRemoved 0x00725588u
 #define SEAM_Entity_matchesTypeOrCategory 0x002C84D0u
 #define SEAM_ItemEntity_onPlayerTouch 0x001554E4u
+#define SEAM_ItemEntity_normalTick 0x001550ACu
 #define SEAM_Level_fetchEntity 0x00720768u
 #define SEAM_Entity_drop 0x005F2F38u
 #define SEAM_Entity_uniqueIdHash 0x006EFBD8u

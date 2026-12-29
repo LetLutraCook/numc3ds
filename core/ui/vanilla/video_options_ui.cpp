@@ -46,6 +46,7 @@ static VideoSlider sliders[] = {
 };
 
 constexpr int VIDEO_MAPS_ID = 2422;
+constexpr int VIDEO_DYNAMIC_LIGHTS_ID = 2427;
 constinit static void *owner{};
 constinit static UiSharedVector *rows{};
 constinit static unsigned base_count{};
@@ -212,6 +213,9 @@ static void pressed(void *screen, void *button) {
         case VIDEO_LIGHTING_ID:
             video_settings_set(VIDEO_SMOOTH_LIGHTING, enabled);
             break;
+        case VIDEO_DYNAMIC_LIGHTS_ID:
+            video_settings_set(VIDEO_DYNAMIC_LIGHTS, enabled);
+            break;
         case VIDEO_LEAVE_WRITES_ID:
             video_settings_set(VIDEO_SKIP_LEAVE_WRITES, enabled);
             break;
@@ -280,6 +284,12 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.smooth_lighting",
      .label_text = "Smooth Lighting",
+     .visible = 1,
+     .on_press = pressed},
+    {.id = VIDEO_DYNAMIC_LIGHTS_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.dynamicLights",
+     .label_text = "Dynamic Lights",
      .visible = 1,
      .on_press = pressed},
     {.id = VIDEO_LEAVE_WRITES_ID,
@@ -417,6 +427,8 @@ static int append_rows(void *screen) {
                                    nullptr) ||
         !append_slider(screen, &sliders[0]) ||
         !append_slider(screen, &sliders[1]) ||
+        !options_append_switch_row(screen, &switches, rows, VIDEO_DYNAMIC_LIGHTS_ID,
+                                   video_settings_get(VIDEO_DYNAMIC_LIGHTS), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_ADVANCED_ID, video_settings_get(VIDEO_ADVANCED),
                                    nullptr)) {
         return 0;

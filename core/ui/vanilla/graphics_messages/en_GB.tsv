@@ -1,4 +1,5 @@
 options.hideHand	Hide Hand
+options.numc3ds.dynamicLights	Dynamic Lights
 options.fog	Fog
 options.numc3ds.fastStructureSearch	Fast Structure Search
 options.showAdvancedVideoSettings	Show Advanced Video Settings #

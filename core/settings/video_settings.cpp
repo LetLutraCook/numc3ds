@@ -24,6 +24,7 @@ static VideoPreference preferences[VIDEO_SETTING_COUNT] = {
     {"gfx_weather_effects", VIDEO_FANCY, VIDEO_OFF, VIDEO_FANCY},
     {"gfx_fast_map_saving", 1, 0, 1},
     {"gfx_particles", VIDEO_FANCY, VIDEO_OFF, VIDEO_FANCY},
+    {"gfx_dynamic_lights", 1, 0, 1},
     {"gfx_entity_render_distance", VIDEO_ENTITY_DISTANCE_UNLIMITED, 16, VIDEO_ENTITY_DISTANCE_UNLIMITED},
     {"gfx_skip_leave_writes", 1, 0, 1},
     {"gfx_xp_bar_location", VIDEO_HUD_TOP, VIDEO_HUD_TOP, VIDEO_HUD_BOTTOM},
