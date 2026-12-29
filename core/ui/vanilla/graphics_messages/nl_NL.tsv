@@ -15,7 +15,6 @@ options.numc3ds.hudTop	Bovenste scherm
 options.numc3ds.hudBottom	Onderste scherm
 options.numc3ds.chatSize	Chatgrootte
 options.numc3ds.chatSmall	Klein
-options.numc3ds.chatMedium	Gemiddeld
 options.numc3ds.chatDefault	Standaard
 options.numc3ds.guiLayout	GUI-indeling
 options.numc3ds.guiNuMC3DS	NuMC3DS (standaard)

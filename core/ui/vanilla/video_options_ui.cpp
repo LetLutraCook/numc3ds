@@ -35,7 +35,7 @@ struct VideoSlider {
 };
 
 static VideoSlider sliders[] = {
-    {VIDEO_CHAT_SIZE, "options.numc3ds.chatSize", "Chat Size", VIDEO_CHAT_SMALL, VIDEO_CHAT_DEFAULT, 1, nullptr},
+    {VIDEO_CHAT_SIZE, "options.numc3ds.chatSize", "Chat Size", VIDEO_CHAT_SMALL, VIDEO_CHAT_REGULAR, 1, nullptr},
     {VIDEO_CLOUDS, "options.renderClouds", "Clouds", VIDEO_OFF, VIDEO_FANCY, 1, nullptr},
     {VIDEO_MIPMAP_LEVELS, "options.mipmapLevels", "Mipmap Levels", 0, VIDEO_MAX_MIPMAP_LEVEL, 1, nullptr},
     {VIDEO_PARTICLE_DISTANCE, "options.particleRenderDistance", "Particle Render Distance", 16, 128, 16, nullptr},
@@ -343,9 +343,8 @@ static void slider_caption(void *context, char *text, unsigned capacity) {
     char title[96], display[64];
     ui_localized_label(title, sizeof(title), slider->key, slider->fallback);
     if (slider->setting == VIDEO_CHAT_SIZE) {
-        static const char *keys[] = {"options.numc3ds.chatSmall", "options.numc3ds.chatMedium",
-                                    "options.numc3ds.chatDefault"};
-        static const char *fallback[] = {"Small", "Medium", "Default"};
+        static const char *keys[] = {"options.numc3ds.chatSmall", "options.numc3ds.chatDefault"};
+        static const char *fallback[] = {"Small", "Default"};
         ui_localized_label(display, sizeof(display), keys[value], fallback[value]);
     } else if (slider->setting == VIDEO_CLOUDS || slider->setting == VIDEO_WEATHER) {
         static const char *keys[] = {"options.off", "options.graphics.fast", "options.graphics.fancy"};

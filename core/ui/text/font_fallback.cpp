@@ -21,6 +21,7 @@ struct FontPage {
     FontPage *next;
     void *owner;
     void *font;
+    int small;
 };
 
 constinit static FontPage *pages{};
@@ -56,19 +57,16 @@ unsigned font_fallback_generation() {
     return generation;
 }
 
-void *font_fallback_font(void *font) {
+static void *find_page(void *font, int small) {
     for (FontPage *page = pages; page; page = page->next) {
-        if (page->owner == font) {
+        if (page->owner == font && page->small == small) {
             return page->font;
         }
     }
-    const char *path = (static_cast<UiFontView *>(font))->path;
-    if (!streq(path, "3ds/font/mc_10") && !streq(path, "3ds/font/mc_20")) {
-        return nullptr;
-    }
-    char fallback_path[40];
-    copy_text(fallback_path, path, sizeof(fallback_path) - 1);
-    append_text_checked(fallback_path, sizeof(fallback_path), "_fallback");
+    return nullptr;
+}
+
+static void *load_page(void *font, const char *path, int small) {
     FontPage *page = static_cast<FontPage *>(ui_heap_alloc(sizeof(*page)));
     if (!page) {
         return nullptr;
@@ -80,7 +78,7 @@ void *font_fallback_font(void *font) {
         return nullptr;
     }
     u32 location;
-    make_str(&location, fallback_path);
+    make_str(&location, path);
     /* font construction calls load_font, so suppress invalidation during that call */
     constructing = 1;
     (reinterpret_cast<FontConstruct>(SEAM_Font_ctor))(
@@ -88,14 +86,34 @@ void *font_fallback_font(void *font) {
         (static_cast<UiFontView *>(font))->texture_group);
     constructing = 0;
     drop_str(&location);
-    if ((static_cast<UiFontView *>(page->font))->language != (static_cast<UiFontView *>(font))->language) {
+    if (!small && (static_cast<UiFontView *>(page->font))->language != (static_cast<UiFontView *>(font))->language) {
         (static_cast<UiFontView *>(page->font))->language = (static_cast<UiFontView *>(font))->language;
         (reinterpret_cast<FontLoad>(load_hook.trampoline))(page->font);
     }
     page->owner = font;
+    page->small = small;
     page->next = pages;
     pages = page;
     return page->font;
+}
+
+void *font_fallback_font(void *font) {
+    if (void *loaded = find_page(font, 0)) {
+        return loaded;
+    }
+    const char *path = (static_cast<UiFontView *>(font))->path;
+    if (!streq(path, "3ds/font/mc_10") && !streq(path, "3ds/font/mc_20")) {
+        return nullptr;
+    }
+    char fallback_path[40];
+    copy_text(fallback_path, path, sizeof(fallback_path) - 1);
+    append_text_checked(fallback_path, sizeof(fallback_path), "_fallback");
+    return load_page(font, fallback_path, 0);
+}
+
+void *font_small_font(void *font) {
+    void *loaded = find_page(font, 1);
+    return loaded ? loaded : load_page(font, "3ds/font/mc_small", 1);
 }
 
 const int *font_fallback_glyph(void *font, unsigned codepoint, void **glyph_font) {
@@ -112,32 +130,32 @@ const int *font_fallback_glyph(void *font, unsigned codepoint, void **glyph_font
     return lookup(fallback, codepoint);
 }
 
-static void release_page(void *font) {
+static void release_pages(void *font) {
     FontPage **link = &pages;
-    while (*link && (*link)->owner != font) {
-        link = &(*link)->next;
+    while (*link) {
+        FontPage *page = *link;
+        if (page->owner != font) {
+            link = &page->next;
+            continue;
+        }
+        *link = page->next;
+        (reinterpret_cast<FontDestruct>(destruct_hook.trampoline))(page->font);
+        (reinterpret_cast<FontDestruct>(SEAM_operator_delete))(page->font);
+        ui_heap_free(page);
     }
-    if (!*link) {
-        return;
-    }
-    FontPage *page = *link;
-    *link = page->next;
-    (reinterpret_cast<FontDestruct>(destruct_hook.trampoline))(page->font);
-    (reinterpret_cast<FontDestruct>(SEAM_operator_delete))(page->font);
-    ui_heap_free(page);
 }
 
 static int load_font(void *font) {
     if (!constructing) {
         ++generation;
-        release_page(font);
+        release_pages(font);
     }
     return (reinterpret_cast<FontLoad>(load_hook.trampoline))(font);
 }
 
 static void destruct_font(void *font) {
     ++generation;
-    release_page(font);
+    release_pages(font);
     (reinterpret_cast<FontDestruct>(destruct_hook.trampoline))(font);
 }
 
