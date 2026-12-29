@@ -597,6 +597,10 @@
 /* Item renderers that draw an ItemInstance as a block when its Block (+0x10) is set, besides renderGuiItemNew, the
    ItemEntity's ItemInstance is at +0xE74, and the mesh cache is keyed by the item's frame id (0x003991A8) */
 #define SEAM_ItemRenderer_renderItemEntity 0x001D3CC4u
+#define SEAM_ItemRenderer_renderItemEntity_shapeCall 0x001D3E8Cu
+#define SEAM_ItemRenderer_renderItemEntity_firstLayerCall 0x001D41CCu
+#define SEAM_ItemRenderer_renderItemEntity_secondLayerCall 0x001D41F4u
+#define SEAM_ItemInHandRenderer_renderItem 0x00398638u
 #define SEAM_ItemInHandRenderer_getOrCreateItemMesh 0x00399348u
 #define SEAM_EggCoreBlockSource_removeBlock 0x001753E8u
 

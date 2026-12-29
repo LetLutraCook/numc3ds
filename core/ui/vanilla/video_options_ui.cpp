@@ -16,6 +16,8 @@ enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIG
 
 constexpr int VIDEO_STRUCTURES_ID = 2420;
 
+constexpr int VIDEO_DROPPED_ITEMS_ID = 2426;
+
 constexpr int GRAPHICS_CATEGORY = 3;
 
 constexpr int VIDEO_MOBS_ID = 2421;
@@ -189,6 +191,9 @@ static void pressed(void *screen, void *button) {
         case VIDEO_STRUCTURES_ID:
             video_settings_set(VIDEO_FAST_STRUCTURE_SEARCH, enabled);
             break;
+        case VIDEO_DROPPED_ITEMS_ID:
+            video_settings_set(VIDEO_3D_DROPPED_ITEMS, enabled);
+            break;
         case VIDEO_LEAF_FACES_ID:
             video_settings_set(VIDEO_LEAF_FACE_CULLING, enabled);
             break;
@@ -234,6 +239,12 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.numc3ds.fastStructureSearch",
      .label_text = "Fast Structure Search",
+     .visible = 1,
+     .on_press = pressed},
+    {.id = VIDEO_DROPPED_ITEMS_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.droppedItems3d",
+     .label_text = "3D Dropped Items",
      .visible = 1,
      .on_press = pressed},
     {.id = VIDEO_LEAF_FACES_ID,
@@ -407,7 +418,9 @@ static int append_rows(void *screen) {
                                    video_settings_get(VIDEO_FAST_STRUCTURE_SEARCH), nullptr)) {
         return 0;
     }
-    if (!options_append_switch_row(screen, &switches, rows, VIDEO_LEAF_FACES_ID,
+    if (!options_append_switch_row(screen, &switches, rows, VIDEO_DROPPED_ITEMS_ID,
+                                   video_settings_get(VIDEO_3D_DROPPED_ITEMS), nullptr) ||
+        !options_append_switch_row(screen, &switches, rows, VIDEO_LEAF_FACES_ID,
                                    video_settings_get(VIDEO_LEAF_FACE_CULLING), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_MOBS_ID,
                                    video_settings_get(VIDEO_FAST_MOB_SETUP), nullptr) ||
