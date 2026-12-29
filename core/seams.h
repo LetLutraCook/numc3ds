@@ -982,6 +982,9 @@
 #define SEAM_ResourceLocation_ctor 0x0033C630u
 #define SEAM_ResourceLoader_loadTexture 0x006E5F38u
 #define SEAM_Texture3DS_load3DST 0x00249838u
+#define SEAM_TextureDescription_ctor 0x004FA760u          /* out, width, height, format, samples, flag */
+#define SEAM_TextureDescription_toStorage 0x004FFCD4u     /* out, description, usage */
+#define SEAM_TextureContainer_setImage 0x004FBD38u        /* container, storage description, pixels */
 #define SEAM_AppPlatform_singleton 0x0010FFD4u
 #define SEAM_GuiButton_ctor 0x005DB924u
 #define SEAM_GuiButton_buildBackground 0x005DB4B0u
