@@ -4,6 +4,7 @@ options.numc3ds.fastStructureSearch	Fast Structure Search
 options.showAdvancedVideoSettings	Show Advanced Video Settings #
 options.transparentleaves	Fancy Leaves #
 options.renderClouds	Clouds #
+options.numc3ds.fastMobSetup	Fast Mob Setup
 options.smooth_lighting	Smooth Lighting #
 options.mipmapLevels	Mipmap Levels #
 options.particleRenderDistance	Particle Render Distance #

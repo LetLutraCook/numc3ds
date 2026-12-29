@@ -18,6 +18,7 @@ static VideoPreference preferences[VIDEO_SETTING_COUNT] = {
     {"gfx_fast_structure_search", 1, 0, 1},
     {"gfx_smooth_lighting", 1, 0, 1},
     {"gfx_mipmap_levels", VIDEO_MAX_MIPMAP_LEVEL, 0, VIDEO_MAX_MIPMAP_LEVEL},
+    {"gfx_fast_mob_setup", 1, 0, 1},
     {"gfx_particle_render_distance", 64, 16, 128},
     {"gfx_weather_effects", VIDEO_FANCY, VIDEO_OFF, VIDEO_FANCY},
     {"gfx_fast_map_saving", 1, 0, 1},
