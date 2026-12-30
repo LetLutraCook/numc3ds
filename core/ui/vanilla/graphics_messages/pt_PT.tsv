@@ -10,9 +10,8 @@ options.graphics.fast	Rápidos #
 options.graphics.fancy	Fantasia #
 options.off	Desligado #
 options.renderWeather	Clima	#
-options.numc3ds.hudLocation	Posição do HUD
-options.numc3ds.hudTop	Ecrã superior
-options.numc3ds.hudBottom	Ecrã inferior
+options.numc3ds.chatLayout	Esquema com chat
+chat.numc3ds.tapToType	Toca para escrever
 options.numc3ds.chatSize	Tamanho da conversa
 options.numc3ds.chatSmall	Pequeno
 options.numc3ds.chatDefault	Predefinido

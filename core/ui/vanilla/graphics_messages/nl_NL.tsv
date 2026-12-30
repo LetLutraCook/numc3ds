@@ -10,9 +10,8 @@ options.graphics.fast	Snel #
 options.graphics.fancy	Fraai #
 options.off	UIT #
 options.renderWeather	Weer	#
-options.numc3ds.hudLocation	HUD-locatie
-options.numc3ds.hudTop	Bovenste scherm
-options.numc3ds.hudBottom	Onderste scherm
+options.numc3ds.chatLayout	Chatindeling
+chat.numc3ds.tapToType	Tik om te typen
 options.numc3ds.chatSize	Chatgrootte
 options.numc3ds.chatSmall	Klein
 options.numc3ds.chatDefault	Standaard

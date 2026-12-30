@@ -61,7 +61,11 @@ void *ui_create_grid_button(void *screen, int id, int x, int y, int width, int h
                             int screen_mask);
 void *ui_create_grid_button_extended(void *screen, int id, int x, int y, int width, int height, const char *label,
                                      int visible, int screen_mask, unsigned size);
-void *ui_create_hud_button(void *screen, int id, int x, int y, int width, int height, int visible, int chat_icon);
+enum UiHudIcon { UI_HUD_ICON_PAUSE, UI_HUD_ICON_CHAT, UI_HUD_ICON_MAP };
+void *ui_create_hud_button(void *screen, int id, int x, int y, int width, int height, int visible,
+                           UiHudIcon icon);
+/* moves and resizes a HUD button, keeping its icon centered */
+void ui_hud_button_set_bounds(void *button, int x, int y, int width, int height);
 void ui_button_set_label(void *button, const char *label);
 void ui_button_set_latched(void *button, int latched);
 void ui_button_set_manual_render(void *button, int manual);
