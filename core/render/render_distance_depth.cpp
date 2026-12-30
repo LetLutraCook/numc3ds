@@ -1,6 +1,7 @@
 #include "render_distance_depth.h"
 #include "../hook_manager.h"
 #include "../state.h"
+#include "fog_control.h"
 #include <cstddef>
 
 constinit static NuMC3DS_Hook world_depth_radius_hook{}, view_distance_floor_hook{};
@@ -67,6 +68,7 @@ enum {
    shrinks with the fog and tall grass stops rendering, so keep it stock while fog follows the lower view distance */
 static void recalculate_thresholds(void *camera) {
     using RecalculateFn = void (*)(void *);
+    fog_control_extend_view(camera);
     float *view = reinterpret_cast<float *>(static_cast<u8 *>(camera) + CAMERA_VIEW_DISTANCE);
     float floor = *reinterpret_cast<const float *>(SEAM_LevelRendererCamera_minimumViewDistance);
     if (*view >= floor) {

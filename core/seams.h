@@ -2275,6 +2275,8 @@
 #define SEAM_LevelRendererCamera_splashDensityResume 0x003C8B80u
 #define SEAM_Options_getFancySkies 0x0072D78Cu
 #define SEAM_LevelRendererCamera_weatherParticleCall 0x003C8FB0u
+#define SEAM_LevelRendererCamera_renderSky 0x003C8FD4u /* (camera, yaw, partial tick) */
+#define SEAM_LevelRendererCamera_renderSkyCall 0x003C4BD4u
 #define SEAM_Level_addParticle 0x005C55F4u
 #define SEAM_MaterialSampler_createCall 0x004F98B0u
 #define SEAM_GdTextureStage_createSamplerState 0x004B1924u
