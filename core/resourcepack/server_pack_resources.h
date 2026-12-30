@@ -31,4 +31,7 @@ const char *server_pack_resources_directory(void *pack);
 int server_pack_resources_read(void *pack, const char *resource, u8 **bytes, u32 *length);
 int server_pack_resources_path(void *pack, const char *resource, char *path, u32 capacity);
 
+/* the pack's files by name, null past the last one or before its files are known */
+const char *server_pack_resources_file(void *pack, u32 index);
+
 #endif

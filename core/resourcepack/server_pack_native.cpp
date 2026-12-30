@@ -1,6 +1,7 @@
 #include "game_views.h"
 #include "server_pack_native.h"
 #include "server_pack_resources.h"
+#include "pack_loose_textures.h"
 #include "world_pack_service.h"
 #include "pack_catalogue.h"
 #include "resource_pack_manager_view.h"
@@ -296,6 +297,8 @@ int server_pack_native_apply(ServerPackNative *native, const void *packet) {
         resource_pack_manager_set_group(manager, &server_data, RESOURCE_PACK_GROUP_BEHAVIOR, 1, 1);
         resource_pack_manager_set_group(native->client_manager, &client_resources, RESOURCE_PACK_GROUP_WORLD, 0, 0);
         resource_pack_manager_set_group(native->client_manager, &data, RESOURCE_PACK_GROUP_BEHAVIOR, 1, 1);
+        reinterpret_cast<void (*)()>(SEAM_nngxWaitCmdlistDone)();
+        pack_loose_textures_changed(native->game);
         success = 1;
     }
 cleanup:
@@ -347,6 +350,8 @@ void server_pack_native_close(ServerPackNative *native) {
             resource_pack_manager_reset_group(native->client_manager, RESOURCE_PACK_GROUP_WORLD, 0);
             resource_pack_manager_reset_group(native->client_manager, RESOURCE_PACK_GROUP_BEHAVIOR, 1);
         }
+        reinterpret_cast<void (*)()>(SEAM_nngxWaitCmdlistDone)();
+        pack_loose_textures_changed(native->game);
     }
     for (u32 index = 0; index < native->count; index++) {
         NativeServerPack *pack = &native->packs[index];

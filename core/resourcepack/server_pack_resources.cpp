@@ -506,3 +506,8 @@ int server_pack_resources_path(void *pack, const char *resource, char *path, u32
     }
     return indexed_path(path, capacity, binding->assets, resource, binding->asset_hashes, binding->asset_count);
 }
+
+const char *server_pack_resources_file(void *pack, u32 index) {
+    const ServerPackResources *binding = find_resources(pack);
+    return binding && !binding->native_pending ? pack_file_digests_path(binding->files, index) : nullptr;
+}

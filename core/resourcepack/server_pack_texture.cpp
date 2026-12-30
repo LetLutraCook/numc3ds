@@ -1,6 +1,7 @@
 #include "../../diagnostics/resourcepack/service_trace.h"
 #include "server_pack_texture.h"
 #include "server_pack_resources.h"
+#include "pack_loose_textures.h"
 #include "../state.h"
 #include "../world_transfer/world_transfer_fs.h"
 #include "../../diagnostics/network_debug.h"
@@ -22,7 +23,8 @@ static void on_atlas_location(void *location, const char *resource, int type) {
 static void on_atlas_texture_load(void *location, void *container) {
     char filename[WT_FS_MAX_PATH];
     const char *resource = location ? *static_cast<const char **>(location) : nullptr;
-    if (container && server_pack_resources_texture_path(resource, filename, sizeof(filename))) {
+    const int atlas = container && server_pack_resources_texture_path(resource, filename, sizeof(filename));
+    if (atlas || (container && pack_loose_texture_path(resource, filename, sizeof(filename)))) {
         void *platform = reinterpret_cast<void *(*)()>(SEAM_AppPlatform_singleton)();
         u32 path = 0;
         u32 scratch = 0;
@@ -34,7 +36,10 @@ static void on_atlas_texture_load(void *location, void *container) {
             reinterpret_cast<void (*)(void *)>(SEAM_StrDtor)(&path);
         }
         DIAGNOSTIC_IF_ENABLED(NET_LOG_INFO, diagnostic_server_pack_texture_atlas_texture_load(filename, result != 0));
-        return;
+        if (atlas || result) {
+            return;
+        }
+        /* the native way still has the vanilla image */
     }
     reinterpret_cast<void (*)(void *, void *)>(texture_load_hook.trampoline)(location, container);
 }

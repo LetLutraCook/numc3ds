@@ -70,6 +70,12 @@ int pack_file_digests_find(const PackFileDigests *files, const char *path, u8 di
     }
     return 0;
 }
+u32 pack_file_digests_count(const PackFileDigests *files) {
+    return files ? files->count : 0;
+}
+const char *pack_file_digests_path(const PackFileDigests *files, u32 index) {
+    return files && index < files->count ? reinterpret_cast<const char *>(files) + files->files[index].name : nullptr;
+}
 void pack_file_digests_close(PackFileDigests *files) {
     if (files) {
         s->host.heap_free(files);

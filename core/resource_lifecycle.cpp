@@ -23,6 +23,7 @@
 #include "render/terrain_occlusion.h"
 #include "resourcepack/resource_pack_colormap.h"
 #include "resourcepack/resource_pack_title.h"
+#include "resourcepack/pack_loose_textures.h"
 
 constinit static NuMC3DS_Hook state_resource_reload{};
 
@@ -129,6 +130,9 @@ static void on_reload_resource_textures(void *game, void *manager, int skins, u3
     }
     reinterpret_cast<ReloadResourceTexturesFn>(texture_reload.trampoline)(game, manager, skins, unused, skin_options,
                                                                           full);
+    if (full || !skins) {
+        pack_loose_textures_changed(game);
+    }
     if (!skins) {
         resource_pack_colormap_textures_changed();
     }
