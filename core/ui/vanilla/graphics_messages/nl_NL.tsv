@@ -21,3 +21,5 @@ options.numc3ds.guiLayout	GUI-indeling
 options.numc3ds.guiNuMC3DS	NuMC3DS (standaard)
 options.numc3ds.guiClassic	Klassiek
 options.numc3ds.guiLayoutServer	GUI-indeling (ingesteld door server)
+options.numc3ds.autosave	Automatisch opslaan
+options.numc3ds.autosaveMinutes	%s min

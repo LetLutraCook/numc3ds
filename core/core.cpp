@@ -20,6 +20,7 @@
 #include "../diagnostics/particle_texture_trace.h"
 #include "../diagnostics/offhand_render_trace.h"
 #include "resource_lifecycle.h"
+#include "world/autosave.h"
 #include "world/generation/structure_placement.h"
 #include "world/generation/mega_tree_clearance.h"
 #include "world/generation/feature_section_reads.h"
@@ -187,6 +188,7 @@ static const SubsystemRegistration subsystems[] = {
     {"sign_text", sign_text_install},
     {"ui_click_sound", ui_click_sound_install_hooks},
     {"ui_screen_stack", ui_screen_stack_install},
+    {"autosave", autosave_install},
     {"ui_selection_style", ui_selection_style_install_hooks},
     {"ui_menu_theme", ui_menu_theme_install},
     {"ui_background", ui_background_install_hooks},

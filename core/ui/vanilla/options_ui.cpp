@@ -2,6 +2,7 @@
 #include "../../../diagnostics/messages.h"
 #include "options_ui.h"
 #include "options_audio_ui.h"
+#include "autosave_options_ui.h"
 #include "controls_remapping.h"
 #include "render_distance_ui.h"
 #include "video_options_ui.h"
@@ -397,6 +398,7 @@ static void append_in_game_world_controls(void *screen) {
                            nullptr)) {
         return;
     }
+    autosave_options_ui_append_row(screen, game_options);
     refresh_switches(screen);
 }
 

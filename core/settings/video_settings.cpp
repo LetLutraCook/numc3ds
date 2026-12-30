@@ -36,6 +36,7 @@ static VideoPreference preferences[VIDEO_SETTING_COUNT] = {
     {"gfx_leaf_face_culling", 1, 0, 1},
     {"gfx_fast_world_exit", 1, 0, 1},
     {"gfx_memory_guard", 1, 0, 1},
+    {"autosave_interval", 3, 0, 5},
 };
 
 void video_settings_apply_console_defaults() {
