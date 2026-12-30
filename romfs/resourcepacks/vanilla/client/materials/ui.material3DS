@@ -44,13 +44,6 @@
     "fragmentShader": "shaders/text.fragment",
     "vertexShader": "shaders/color_uv_text_alpha.vertex"
   },
-  "ui_text_minified:ui_texture_and_color": {
-    "samplerStates": [
-      {"samplerIndex": 0, "textureFilter": "Bilinear"}
-    ],
-    "fragmentShader": "shaders/text.fragment",
-    "vertexShader": "shaders/color_uv_text_alpha.vertex"
-  },
   "ui_fill_color:ui_base": {
     "vertexShader": "shaders/position_ccolor.vertex",
     "fragmentShader": "1"

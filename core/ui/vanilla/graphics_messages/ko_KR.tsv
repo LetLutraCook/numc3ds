@@ -15,7 +15,6 @@ options.numc3ds.hudTop	위 화면
 options.numc3ds.hudBottom	아래 화면
 options.numc3ds.chatSize	채팅 크기
 options.numc3ds.chatSmall	작게
-options.numc3ds.chatMedium	중간
 options.numc3ds.chatDefault	기본
 options.numc3ds.guiLayout	GUI 레이아웃
 options.numc3ds.guiNuMC3DS	NuMC3DS (기본값)

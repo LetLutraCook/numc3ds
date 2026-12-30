@@ -4,8 +4,10 @@
 #include "../../../../diagnostics/messages.h"
 #include "keyboard_ui.h"
 #include "chat_ui.h"
+#include "ui/text/font_fallback.h"
 #include "ui/text/ui_text_format.h"
 #include "ui/framework/ui_resource_views.h"
+#include "ui/framework/ui_seam_bridge.h"
 #include "title_service.h"
 #include "world/world_thumbnail.h"
 #include "chat_session_lifecycle.h"
@@ -40,37 +42,30 @@ enum {
 
 namespace {
 
-// both text renderers read the screen font's material, keep the integer-size text on its stock sampler
-class ChatFontSampling {
-public:
-    ChatFontSampling(void *screen, float scale) : font(scale < 1.f ? static_cast<UiFontView *>(ui_screen_font(screen)) : nullptr) {
-        if (!font) {
-            return;
-        }
-        constinit static UiMaterialPtrView filtered{};
-        if (!filtered.group) {
-            u32 name;
-            make_str(&name, "ui_text_minified");
-            reinterpret_cast<void (*)(UiMaterialPtrView *, void *, const u32 *)>(SEAM_MaterialPtr_ctor)(
-                &filtered, font->material.group, &name);
-            drop_str(&name);
-        }
-        previous = font->material.resolved;
-        if (filtered.resolved) {
-            font->material.resolved = filtered.resolved;
+/* the small font holds ASCII only, other lines keep the regular font. 0xC2 0xA7 is the
+   formatting sign, or 0x1E once the game has read the text */
+bool small_font_covers(const char *text) {
+    for (const u8 *at = reinterpret_cast<const u8 *>(text); *at; at++) {
+        if (*at == 0xC2 && at[1] == 0xA7) {
+            at++;
+        } else if (*at == 0x1E && at[1]) {
+            at++;
+        } else if (*at < 0x20 || *at > 0x7E) {
+            return false;
         }
     }
+    return true;
+}
 
-    ~ChatFontSampling() {
-        if (font) {
-            font->material.resolved = previous;
+void *chat_line_font(void *screen, const char *text) {
+    void *font = ui_screen_font(screen);
+    if (font && video_settings_get(VIDEO_CHAT_SIZE) == VIDEO_CHAT_SMALL && small_font_covers(text)) {
+        if (void *small = font_small_font(font)) {
+            return small;
         }
     }
-
-private:
-    UiFontView *font;
-    void *previous{};
-};
+    return font;
+}
 
 }  // namespace
 
@@ -116,6 +111,7 @@ struct ChatUiState {
     u32 history_cache_generation;
     u32 history_cache_count;
     void *history_cache_font;
+    int history_cache_size;
 };
 
 constinit static ChatUiState chat_state{};
@@ -505,7 +501,15 @@ static int chat_measure_slice(void *screen, const char *source, unsigned start, 
     }
     cp(text, source + start, count);
     text[count] = 0;
-    return keyboard_font_width(screen, text);
+    void *font = chat_line_font(screen, text);
+    if (font == ui_screen_font(screen)) {
+        return keyboard_font_width(screen, text);
+    }
+    UiCachedText measured{};
+    ui_cached_text_set_font(font, &measured, text);
+    const int width = measured.width;
+    ui_cached_text_reset(&measured);
+    return width;
 }
 static unsigned wrap_text(void *screen, const char *source, unsigned count, u8 entry_index) {
     unsigned pos = 0;
@@ -524,8 +528,11 @@ static unsigned wrap_text(void *screen, const char *source, unsigned count, u8 e
         if (next <= pos) {
             break;
         }
-        ui_cached_text_set(screen, &chat_state.history_lines[count], line);
-        chat_state.history_lines[count].width = keyboard_font_width(screen, line);
+        void *font = chat_line_font(screen, line);
+        ui_cached_text_set_font(font, &chat_state.history_lines[count], line);
+        if (font == ui_screen_font(screen)) {
+            chat_state.history_lines[count].width = keyboard_font_width(screen, line);
+        }
         chat_state.history_line_entry[count] = entry_index;
         count++;
         pos = next;
@@ -534,8 +541,9 @@ static unsigned wrap_text(void *screen, const char *source, unsigned count, u8 e
 }
 static void rebuild_history_cache(void *screen) {
     unsigned count = 0;
+    const int size = video_settings_get(VIDEO_CHAT_SIZE);
     if (chat_state.history_cache_generation == chat_state.history_generation &&
-        chat_state.history_cache_font == ui_screen_font(screen)) {
+        chat_state.history_cache_font == ui_screen_font(screen) && chat_state.history_cache_size == size) {
         return;
     }
     char *line = static_cast<char *>(
@@ -551,6 +559,7 @@ static void rebuild_history_cache(void *screen) {
     chat_state.history_cache_count = count;
     chat_state.history_cache_generation = chat_state.history_generation;
     chat_state.history_cache_font = ui_screen_font(screen);
+    chat_state.history_cache_size = size;
 }
 static void draw_history(void *screen, int open) {
     static const Color background = {0.0f, 0.0f, 0.0f, 0.50f}, white = {1.0f, 1.0f, 1.0f, 1.0f},
@@ -600,11 +609,13 @@ static void draw_history(void *screen, int open) {
             show = end - begin;
         }
     }
-    static constexpr float scales[] = {0.75f, 0.875f, 1.0f};
-    const float scale = scales[video_settings_get(VIDEO_CHAT_SIZE)];
-    const int line_height = static_cast<int>(17 * scale + 0.5f);
+    void *const regular = ui_screen_font(screen);
+    const auto line_height = [regular](unsigned line) { return chat_state.history_lines[line].font == regular ? 17 : 10; };
     const int last_y = open ? KEYBOARD_CHAT_LAST_LINE_Y : 198;
-    int y = last_y - static_cast<int>(show ? show - 1 : 0) * line_height;
+    int y = last_y;
+    for (unsigned i = begin; i + 1 < begin + show; i++) {
+        y -= line_height(i + 1);
+    }
     if (!open) {
         for (unsigned i = begin; i < begin + show; i++) {
             if (chat_state.history_lines[i].width > max_width) {
@@ -614,9 +625,7 @@ static void draw_history(void *screen, int open) {
         if (max_width > 390) {
             max_width = 390;
         }
-        const int box_width = static_cast<int>(max_width * scale + 0.5f) + 10;
-        ui_fill(screen, 0, y - 3, box_width > 400 ? 400 : box_width,
-                last_y + static_cast<int>(10 * scale + 0.5f), &background);
+        ui_fill(screen, 0, y - 3, max_width + 10, last_y + 10, &background);
     } else {
         char page_str[64];
         unsigned plen = 0;
@@ -629,15 +638,17 @@ static void draw_history(void *screen, int open) {
         float page_x = (400.0f - static_cast<float>(chat_state.history_page_cache.width)) / 2.0f;
         ui_cached_text_draw(screen, &chat_state.history_page_cache, page_x, 5.0f, 1.0f, &gold);
     }
-    const ChatFontSampling sampling(screen, scale);
-    for (unsigned i = begin; i < begin + show; i++, y += line_height) {
-        if (keyboard_font_needs_fallback(screen, chat_state.history_lines[i].text)) {
-            keyboard_font_draw_scaled(screen, chat_state.history_lines[i].text, 5, static_cast<float>(y), scale, &white);
-        } else if (scale == 1.0f) {
-            ui_cached_text_draw(screen, &chat_state.history_lines[i], 5.0f, static_cast<float>(y), 1.0f, &white);
+    for (unsigned i = begin; i < begin + show; i++) {
+        UiCachedText *line = &chat_state.history_lines[i];
+        if (i != begin) {
+            y += line_height(i);
+        }
+        if (line->font != regular) {
+            ui_seam_draw_text(line->font, 5.0f, static_cast<float>(y), 1.0f, &line->handle, &white);
+        } else if (keyboard_font_needs_fallback(screen, line->text)) {
+            keyboard_font_draw(screen, line->text, 5, y, &white);
         } else {
-            ui_cached_text_draw_scaled(screen, &chat_state.history_lines[i], 5.0f, static_cast<float>(y), 1.0f, scale,
-                                       &white);
+            ui_cached_text_draw(screen, line, 5.0f, static_cast<float>(y), 1.0f, &white);
         }
     }
 }
