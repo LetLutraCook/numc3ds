@@ -1,6 +1,7 @@
 #include "global_resources_recovery.h"
 #include "pack_resource_merge.h"
 #include "pack_extension_textures.h"
+#include "pack_image_texture.h"
 #include "pack_extension_language.h"
 #include "pack_binary_resource.h"
 #include "../external_loader.h"
@@ -295,6 +296,9 @@ int resource_pack_install_hooks() {
     }
     if (!result) {
         result = pack_extension_textures_install();
+    }
+    if (!result) {
+        result = pack_image_texture_install();
     }
     if (!result) {
         result = pack_extension_language_install();

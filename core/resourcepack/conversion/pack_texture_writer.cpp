@@ -120,6 +120,33 @@ static int flush_pixels(PackTextureWriter *writer) {
     return 1;
 }
 
+void pack_texture_tile_rows(const PackTexture *texture, u32 storage_width, u32 storage_height, u32 gpu_y, u8 *tiles) {
+    for (u32 dy = 0; dy < 8; dy++) {
+        u32 logical_y = storage_height - gpu_y - dy - 1u;
+        u32 source_y = logical_y < texture->height ? logical_y : texture->height - 1u;
+        const u32 *row = reinterpret_cast<const u32 *>(texture->pixels + source_y * texture->width * 4u);
+        u32 *output = reinterpret_cast<u32 *>(tiles) + morton_y[dy];
+        for (u32 tile = 0; tile < storage_width; tile += 8, output += 64) {
+            if (tile + 8 <= texture->width) {
+                const u32 *source = row + tile;
+                output[0] = __builtin_bswap32(source[0]);
+                output[1] = __builtin_bswap32(source[1]);
+                output[4] = __builtin_bswap32(source[2]);
+                output[5] = __builtin_bswap32(source[3]);
+                output[16] = __builtin_bswap32(source[4]);
+                output[17] = __builtin_bswap32(source[5]);
+                output[20] = __builtin_bswap32(source[6]);
+                output[21] = __builtin_bswap32(source[7]);
+            } else {
+                for (u32 x = 0; x < 8; x++) {
+                    u32 source_x = tile + x < texture->width ? tile + x : texture->width - 1u;
+                    output[morton_x[x]] = __builtin_bswap32(row[source_x]);
+                }
+            }
+        }
+    }
+}
+
 int pack_texture_writer_level(PackTextureWriter *writer, const PackTexture *texture) {
     if (!writer || writer->failed || writer->complete) {
         return 0;
@@ -141,30 +168,7 @@ int pack_texture_writer_level(PackTextureWriter *writer, const PackTexture *text
                 return 0;
             }
         }
-        for (u32 dy = 0; dy < 8; dy++) {
-            u32 logical_y = storage_height - gpu_y - dy - 1u;
-            u32 source_y = logical_y < texture->height ? logical_y : texture->height - 1u;
-            const u32 *row = reinterpret_cast<const u32 *>(texture->pixels + source_y * texture->width * 4u);
-            u32 *output = reinterpret_cast<u32 *>(writer->buffer + writer->buffer_used) + morton_y[dy];
-            for (u32 tile = 0; tile < storage_width; tile += 8, output += 64) {
-                if (tile + 8 <= texture->width) {
-                    const u32 *source = row + tile;
-                    output[0] = __builtin_bswap32(source[0]);
-                    output[1] = __builtin_bswap32(source[1]);
-                    output[4] = __builtin_bswap32(source[2]);
-                    output[5] = __builtin_bswap32(source[3]);
-                    output[16] = __builtin_bswap32(source[4]);
-                    output[17] = __builtin_bswap32(source[5]);
-                    output[20] = __builtin_bswap32(source[6]);
-                    output[21] = __builtin_bswap32(source[7]);
-                } else {
-                    for (u32 x = 0; x < 8; x++) {
-                        u32 source_x = tile + x < texture->width ? tile + x : texture->width - 1u;
-                        output[morton_x[x]] = __builtin_bswap32(row[source_x]);
-                    }
-                }
-            }
-        }
+        pack_texture_tile_rows(texture, storage_width, storage_height, gpu_y, writer->buffer + writer->buffer_used);
         writer->buffer_used += row_bytes;
     }
     writer->levels_written++;
