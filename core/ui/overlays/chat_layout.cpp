@@ -25,6 +25,8 @@ constexpr float armor_shift_x = -16.f;
 constexpr int coordinates_right = 315;
 constexpr int coordinates_y = 221;
 constexpr int coordinates_max_width = 140;
+/* drawn frames a message stays */
+constexpr int message_hold = 90;
 /* the buttons run past the right edge, so they look like tabs */
 constexpr int button_x = 264;
 constexpr int button_width = 60;
@@ -43,17 +45,22 @@ struct HotbarTouchView {
     s16 y;
 };
 
-/* the line under the hotbar, which shows the coordinates or a short message such as a record's name */
+/* the line under the hotbar, which shows the coordinates or a short message such as the held item's name */
 struct HudTextView {
-    u8 reserved00[0x50];
+    u8 reserved00[0x24];
+    int height;
+    u8 reserved28[0x28];
     int queued;
-    u8 reserved54[0x0C];
+    u8 reserved54[8];
+    const char *text;
     u8 scrolling;
-    u8 reserved61[7];
-    float hold;
+    u8 reserved61[3];
+    int offset;
+    int hold;
     u8 reserved6c[8];
     u8 finished;
 };
+static_assert(offsetof(HudTextView, text) == 0x5C);
 static_assert(offsetof(HudTextView, scrolling) == 0x60);
 static_assert(offsetof(HudTextView, hold) == 0x68);
 static_assert(offsetof(HudTextView, finished) == 0x74);
@@ -73,6 +80,7 @@ struct LayoutState {
     bool active;
     bool map_open;
     UiCachedText coordinates;
+    UiCachedText message;
 };
 constinit LayoutState state{};
 /* kept between worlds */
@@ -123,8 +131,21 @@ void render_map(void *screen, int x, int y, float tick) {
     hud->coordinate_text = text;
 }
 
-void render_coordinates(void *screen) {
+/* in the bottom right corner */
+void render_status(void *screen, UiCachedText *cache, const char *text) {
     static constexpr Color white{1.f, 1.f, 1.f, 1.f};
+    ui_cached_text_set(screen, cache, text);
+    const int width = cache->width;
+    if (width <= coordinates_max_width) {
+        ui_cached_text_draw(screen, cache, static_cast<float>(coordinates_right - width), coordinates_y, 1, &white);
+        return;
+    }
+    const float scale = static_cast<float>(coordinates_max_width) / static_cast<float>(width);
+    ui_cached_text_draw_scaled(screen, cache, coordinates_right - coordinates_max_width, coordinates_y, 1, scale,
+                               &white);
+}
+
+void render_coordinates(void *screen) {
     const auto *hud = hud_view(screen);
     char text[40]{};
     unsigned length = 0;
@@ -133,21 +154,29 @@ void render_coordinates(void *screen) {
     append_int(text, sizeof(text), &length, hud->coordinates[1]);
     append(text, sizeof(text), &length, ",");
     append_int(text, sizeof(text), &length, hud->coordinates[2]);
-    ui_cached_text_set(screen, &state.coordinates, text);
-    const int width = state.coordinates.width;
-    if (width <= coordinates_max_width) {
-        ui_cached_text_draw(screen, &state.coordinates, static_cast<float>(coordinates_right - width), coordinates_y, 1,
-                            &white);
-        return;
-    }
-    const float scale = static_cast<float>(coordinates_max_width) / static_cast<float>(width);
-    ui_cached_text_draw_scaled(screen, &state.coordinates, coordinates_right - coordinates_max_width, coordinates_y, 1,
-                               scale, &white);
+    render_status(screen, &state.coordinates, text);
 }
 
-bool has_message(const void *component) {
-    const auto *text = static_cast<const HudTextView *>(component);
-    return text && (text->queued || text->hold > 0.f || (text->scrolling && !text->finished));
+/* the message to show now, else null. runs the native line without its sliding, each text is there at once */
+const char *next_message(void *component) {
+    auto *line = static_cast<HudTextView *>(component);
+    if (!line) {
+        return nullptr;
+    }
+    for (int step = 0; step < 4; step++) {
+        const bool sliding = line->scrolling;
+        if (sliding) {
+            line->offset = line->height;
+        }
+        reinterpret_cast<void (*)(void *)>(SEAM_HudText_tick)(line);
+        if (sliding && line->hold > 0) {
+            line->hold = message_hold;
+        }
+        if (!line->scrolling && (line->hold > 0 || !line->queued)) {
+            break;
+        }
+    }
+    return line->hold > 0 && line->text && *line->text ? line->text : nullptr;
 }
 
 void reset_shader_color() {
@@ -181,9 +210,10 @@ void reset_shader_color() {
     ui_fill(screen, 0, panel_bottom + 1, screen_width, panel_bottom + 2, &divider);
     reset_shader_color();
     render_component(hud->armor, armor_shift_x, 0.f, tick);
-    render_coordinates(screen);
-    if (has_message(hud->coordinate_text)) {
-        render_component(hud->coordinate_text, 0.f, 0.f, tick);
+    if (const char *message = next_message(hud->coordinate_text)) {
+        render_status(screen, &state.message, message);
+    } else {
+        render_coordinates(screen);
     }
 }
 
@@ -204,6 +234,7 @@ int on_hotbar_touch(void *gui) {
 void *on_destroy(void *screen) {
     if (state.screen == screen) {
         ui_cached_text_reset(&state.coordinates);
+        ui_cached_text_reset(&state.message);
         state = {};
     }
     return reinterpret_cast<void *(*)(void *)>(destroy_hook.trampoline)(screen);
@@ -251,6 +282,7 @@ bool chat_layout_shows_chat() {
 void chat_layout_update(void *screen, void *chat_button, void *pause_button) {
     if (state.screen != screen) {
         ui_cached_text_reset(&state.coordinates);
+        ui_cached_text_reset(&state.message);
         state = {};
         state.screen = screen;
     }

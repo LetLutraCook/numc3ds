@@ -1054,6 +1054,7 @@
 #define SEAM_GuiComponent_drawCenteredAtString 0x0028B8F0u
 
 #define SEAM_InGamePlayScreen_setup 0x006787B8u
+#define SEAM_HudText_tick 0x0033EA4Cu
 #define SEAM_InGamePlayScreen_vtable 0x009D4718u
 #define SEAM_InGamePlayScreen_buttonPressed 0x00677044u
 #define SEAM_InGamePlayScreen_render 0x00678FD0u
