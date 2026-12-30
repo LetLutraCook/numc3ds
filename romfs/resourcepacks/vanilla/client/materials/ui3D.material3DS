@@ -78,7 +78,8 @@
     "samplerStates": [
       {
         "samplerIndex": 0,
-        "textureFilter": "Bilinear"
+        "textureFilter": "TexelAA",
+        "textureWrap": "Repeat"
       }
     ],
     "vertexShader": "shaders/color_uv.vertex",

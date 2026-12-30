@@ -135,12 +135,21 @@ static void weather_particle(void *level, unsigned type, const void *position, c
     }
 }
 
+/* descriptions hold the filter for shrunk pixels first, then the one for enlarged pixels */
+enum { FILTER_POINT = 0, FILTER_LINEAR = 1, WRAP_REPEAT = 2, TERRAIN_FILTER = 4 };
+
 static unsigned sampler(const unsigned *description, void **out) {
     unsigned limited[8];
     cp(limited, description, sizeof(limited));
     unsigned maximum = static_cast<unsigned>(video_settings_get(VIDEO_MIPMAP_LEVELS));
     if (limited[7] > maximum) {
         limited[7] = maximum;
+    }
+    if (limited[0] == TERRAIN_FILTER && limited[2] == WRAP_REPEAT) {
+        /* only sign text asks for this pair, the terrain atlas never repeats. sharp pixels up close, and blended ones
+           from farther away, where picking single pixels leaves out parts of the letters */
+        limited[0] = FILTER_LINEAR;
+        limited[1] = FILTER_POINT;
     }
     if (limited[6] > limited[7]) {
         limited[6] = limited[7];
