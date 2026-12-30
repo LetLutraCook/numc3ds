@@ -19,7 +19,6 @@ options.particles.reduced	Reduced
 options.numc3ds.skipLeaveWrites	Skip Unused Chunk Writes
 options.entityRenderDistance	Entity Render Distance
 options.unlimited	Unlimited
-options.numc3ds.chatLayout	Chat Layout
 chat.numc3ds.tapToType	Tap to enter message
 options.numc3ds.keepLootTables	Keep Loot Tables
 options.numc3ds.chatSize	Chat Size
@@ -29,6 +28,7 @@ options.numc3ds.pngSkins	PNG Skins (after restart)
 options.numc3ds.guiLayout	GUI Layout
 options.numc3ds.guiNuMC3DS	NuMC3DS (Default)
 options.numc3ds.guiClassic	Classic
+options.numc3ds.guiChat	NuMC3DS + Chat
 options.numc3ds.guiLayoutServer	GUI Layout (set by server)
 options.numc3ds.fastChunkDrawing	Fast Chunk Drawing
 options.numc3ds.droppedItems3d	3D Dropped Items

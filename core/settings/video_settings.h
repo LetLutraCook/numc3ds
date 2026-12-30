@@ -16,7 +16,6 @@ enum VideoSetting {
     VIDEO_DYNAMIC_LIGHTS,
     VIDEO_ENTITY_DISTANCE,
     VIDEO_SKIP_LEAVE_WRITES,
-    VIDEO_CHAT_LAYOUT,
     VIDEO_CHAT_SIZE,
     VIDEO_3D_DROPPED_ITEMS,
     VIDEO_KEEP_LOOT_TABLES,
@@ -36,7 +35,8 @@ enum { VIDEO_CHAT_SMALL, VIDEO_CHAT_REGULAR };
 /* the screen shows 60 images a second, only whole parts of that look even */
 enum { VIDEO_FRAMERATE_20, VIDEO_FRAMERATE_30, VIDEO_FRAMERATE_60 };
 /* NuMC3DS: chests on the top screen with the inventory below; Classic: the native one-screen chest */
-enum { VIDEO_GUI_NUMC3DS, VIDEO_GUI_CLASSIC };
+/* VIDEO_GUI_CHAT: the NuMC3DS chests, and chat on the bottom screen while playing */
+enum { VIDEO_GUI_NUMC3DS, VIDEO_GUI_CLASSIC, VIDEO_GUI_CHAT };
 /* Particles use VIDEO_FAST for Reduced, the top entity distance draws at any range */
 enum { VIDEO_ENTITY_DISTANCE_UNLIMITED = 128 };
 

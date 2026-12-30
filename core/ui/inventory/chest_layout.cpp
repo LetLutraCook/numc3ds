@@ -124,7 +124,7 @@ int chest_layout_install() {
 
 int chest_layout_active(const void *screen) {
     return screen && *static_cast<const u32 *>(screen) == SEAM_NewChestScreen_vtable &&
-           gui_layout_effective() == VIDEO_GUI_NUMC3DS;
+           gui_layout_effective() != VIDEO_GUI_CLASSIC;
 }
 
 void chest_layout_bounds(const void *screen, float *left, float *top, float *right, float *bottom) {

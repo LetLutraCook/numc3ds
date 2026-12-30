@@ -10,7 +10,6 @@ options.graphics.fast	流畅 #
 options.graphics.fancy	花俏的 #
 options.off	关 #
 options.renderWeather	天气	#
-options.numc3ds.chatLayout	聊天布局
 chat.numc3ds.tapToType	点按输入消息
 options.numc3ds.chatSize	聊天大小
 options.numc3ds.chatSmall	小
@@ -18,6 +17,7 @@ options.numc3ds.chatDefault	默认
 options.numc3ds.guiLayout	界面布局
 options.numc3ds.guiNuMC3DS	NuMC3DS（默认）
 options.numc3ds.guiClassic	经典
+options.numc3ds.guiChat	NuMC3DS + 聊天
 options.numc3ds.guiLayoutServer	界面布局（由服务器设置）
 options.numc3ds.autosave	自动保存
 options.numc3ds.autosaveMinutes	%s分钟

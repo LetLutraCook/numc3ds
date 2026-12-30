@@ -10,7 +10,6 @@ options.graphics.fast	Rápidos #
 options.graphics.fancy	Fantasia #
 options.off	Desligado #
 options.renderWeather	Clima	#
-options.numc3ds.chatLayout	Esquema com chat
 chat.numc3ds.tapToType	Toca para escrever
 options.numc3ds.chatSize	Tamanho da conversa
 options.numc3ds.chatSmall	Pequeno
@@ -18,6 +17,7 @@ options.numc3ds.chatDefault	Predefinido
 options.numc3ds.guiLayout	Esquema da interface
 options.numc3ds.guiNuMC3DS	NuMC3DS (predefinição)
 options.numc3ds.guiClassic	Clássico
+options.numc3ds.guiChat	NuMC3DS + chat
 options.numc3ds.guiLayoutServer	Esquema da interface (definido pelo servidor)
 options.numc3ds.autosave	Gravação automática
 options.numc3ds.autosaveMinutes	%s min

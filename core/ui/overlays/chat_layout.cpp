@@ -240,7 +240,8 @@ void show(void *button, bool visible) {
 }  // namespace
 
 bool chat_layout_active() {
-    return video_settings_get(VIDEO_CHAT_LAYOUT) != 0;
+    /* a server only chooses the chests */
+    return video_settings_get(VIDEO_GUI_LAYOUT) == VIDEO_GUI_CHAT;
 }
 
 bool chat_layout_shows_chat() {

@@ -10,7 +10,6 @@ options.graphics.fast	Snel #
 options.graphics.fancy	Fraai #
 options.off	UIT #
 options.renderWeather	Weer	#
-options.numc3ds.chatLayout	Chatindeling
 chat.numc3ds.tapToType	Tik om te typen
 options.numc3ds.chatSize	Chatgrootte
 options.numc3ds.chatSmall	Klein
@@ -18,6 +17,7 @@ options.numc3ds.chatDefault	Standaard
 options.numc3ds.guiLayout	GUI-indeling
 options.numc3ds.guiNuMC3DS	NuMC3DS (standaard)
 options.numc3ds.guiClassic	Klassiek
+options.numc3ds.guiChat	NuMC3DS + chat
 options.numc3ds.guiLayoutServer	GUI-indeling (ingesteld door server)
 options.numc3ds.autosave	Automatisch opslaan
 options.numc3ds.autosaveMinutes	%s min

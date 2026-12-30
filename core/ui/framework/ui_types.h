@@ -130,6 +130,9 @@ struct UiDropdownView {
     u8 reservedcb[5];
     int selected_index;
     int previous_index;
+    UiSharedVector choices;
+    int choice_height;
+    int popup_height;
 };
 
 struct UiScreenView {

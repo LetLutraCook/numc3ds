@@ -10,7 +10,6 @@ options.graphics.fast	性能優先 #
 options.graphics.fancy	高貴 #
 options.off	關閉 #
 options.renderWeather	天氣	#
-options.numc3ds.chatLayout	聊天佈局
 chat.numc3ds.tapToType	點按輸入訊息
 options.numc3ds.chatSize	聊天大小
 options.numc3ds.chatSmall	小
@@ -18,6 +17,7 @@ options.numc3ds.chatDefault	預設
 options.numc3ds.guiLayout	介面配置
 options.numc3ds.guiNuMC3DS	NuMC3DS（預設）
 options.numc3ds.guiClassic	經典
+options.numc3ds.guiChat	NuMC3DS + 聊天
 options.numc3ds.guiLayoutServer	介面配置（由伺服器設定）
 options.numc3ds.autosave	自動儲存
 options.numc3ds.autosaveMinutes	%s分鐘

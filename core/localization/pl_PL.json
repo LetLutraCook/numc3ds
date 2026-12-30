@@ -3192,7 +3192,7 @@
   "achievement.tameWolves": "Przywódca stada",
   "options.numc3ds.autosave": "Autozapis",
   "options.numc3ds.autosaveMinutes": "%s min",
-  "options.numc3ds.chatLayout": "Układ z czatem",
+  "options.numc3ds.guiChat": "NuMC3DS + czat",
   "chat.numc3ds.tapToType": "Dotknij, aby napisać",
   "numc3ds.server.featured": "Polecane serwery",
   "numc3ds.server.saved": "Zapisane serwery",

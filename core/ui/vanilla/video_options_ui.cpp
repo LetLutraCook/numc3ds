@@ -4,6 +4,8 @@
 #include "../components/ui_option_row.h"
 #include "../components/ui_slider.h"
 #include "../components/ui_dropdown.h"
+#include "../components/ui_scrolling_pane.h"
+#include "../framework/ui_runtime.h"
 #include "../framework/ui_localize.h"
 #include "../overlays/chat_layout.h"
 #include "../framework/ui_native_vtable.h"
@@ -16,7 +18,7 @@
 constexpr int VIDEO_PNG_SKINS_ID = 2425;
 constexpr int VIDEO_MEMORY_GUARD_ID = 2428;
 
-enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIGHTING_ID, VIDEO_CHAT_LAYOUT_ID, VIDEO_FOG_ID, VIDEO_GUI_ID, VIDEO_DRAWING_ID, VIDEO_WORLD_EXIT_ID };
+enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIGHTING_ID, VIDEO_FOG_ID = 2405, VIDEO_GUI_ID, VIDEO_DRAWING_ID, VIDEO_WORLD_EXIT_ID };
 
 constexpr int VIDEO_STRUCTURES_ID = 2420;
 
@@ -57,6 +59,7 @@ constinit static void *owner{};
 constinit static UiSharedVector *rows{};
 constinit static unsigned base_count{};
 constinit static int rebuild_pending{};
+constinit static int reveal_pending{};
 constinit static UiControlSet switches{};
 constinit static UiShared gui_control{};
 constinit static UiMenuBindings input_bindings{};
@@ -77,19 +80,35 @@ static bool graphics_active(void *screen) {
 }
 
 static void gui_changed(void *, int id) {
-    if (owner && id == VIDEO_GUI_ID && gui_layout_server_override() == GUI_LAYOUT_NO_OVERRIDE) {
-        video_settings_set(VIDEO_GUI_LAYOUT, ui_dropdown_value(gui_dropdown()));
+    if (!owner || id != VIDEO_GUI_ID) {
+        return;
+    }
+    const int choice = ui_dropdown_value(gui_dropdown());
+    if (gui_layout_server_override() == GUI_LAYOUT_NO_OVERRIDE) {
+        video_settings_set(VIDEO_GUI_LAYOUT, choice);
+    } else if (choice) {
+        video_settings_set(VIDEO_GUI_LAYOUT, VIDEO_GUI_CHAT);
+    } else if (chat_layout_active()) {
+        video_settings_set(VIDEO_GUI_LAYOUT, VIDEO_GUI_NUMC3DS);
     }
 }
 
-static void gui_toggled(void *, void *, int) {
+static void gui_toggled(void *, void *, int expanded) {
+    reveal_pending = expanded;
 }
 
 static void *gui_listener_vtable[] = {nullptr, nullptr, reinterpret_cast<void *>(gui_changed),
                                       reinterpret_cast<void *>(gui_toggled)};
 static UiDropdownListener gui_listener{gui_listener_vtable};
-static const char *const gui_choices[] = {"options.numc3ds.guiNuMC3DS", "options.numc3ds.guiClassic"};
-static const UiDropdownOptions gui_options{gui_choices, 2, &gui_listener};
+/* in the order of the setting's values */
+static const char *const gui_choices[] = {"options.numc3ds.guiNuMC3DS", "options.numc3ds.guiClassic",
+                                          "options.numc3ds.guiChat"};
+static const UiDropdownOptions gui_options{gui_choices, 3, &gui_listener};
+/* the server chose the chests: its layout, or with chat */
+static const char *const server_gui_choices[2][2] = {{"options.numc3ds.guiNuMC3DS", "options.numc3ds.guiChat"},
+                                                     {"options.numc3ds.guiClassic", "options.numc3ds.guiChat"}};
+static const UiDropdownOptions server_gui_options[2]{{server_gui_choices[0], 2, &gui_listener},
+                                                     {server_gui_choices[1], 2, &gui_listener}};
 
 static void cancel_dropdown(void *dropdown) {
     auto *control = static_cast<UiDropdownView *>(dropdown);
@@ -210,9 +229,6 @@ static void pressed(void *screen, void *button) {
         case VIDEO_FOG_ID:
             fog_control_set_enabled(enabled);
             break;
-        case VIDEO_CHAT_LAYOUT_ID:
-            video_settings_set(VIDEO_CHAT_LAYOUT, enabled);
-            break;
         case VIDEO_LOOT_TABLES_ID:
             video_settings_set(VIDEO_KEEP_LOOT_TABLES, enabled);
             break;
@@ -248,12 +264,6 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.numc3ds.droppedItems3d",
      .label_text = "3D Dropped Items",
-     .visible = 1,
-     .on_press = pressed},
-    {.id = VIDEO_CHAT_LAYOUT_ID,
-     .kind = UI_CTRL_SWITCH,
-     .label_key = "options.numc3ds.chatLayout",
-     .label_text = "Chat Layout",
      .visible = 1,
      .on_press = pressed},
     {.id = VIDEO_LEAF_FACES_ID,
@@ -419,8 +429,7 @@ static int append_rows(void *screen) {
     }
     void *options = (reinterpret_cast<void *(*)(void *)>(SEAM_MinecraftGame_getOptions))(ui_screen_game(screen));
     int leaves = options && (static_cast<const OptionsView *>(options))->transparent_leaves != 0;
-    if (!options_append_switch_row(screen, &switches, rows, VIDEO_CHAT_LAYOUT_ID, chat_layout_active(), nullptr) ||
-        !options_append_switch_row(screen, &switches, rows, VIDEO_LEAVES_ID, leaves, nullptr) ||
+    if (!options_append_switch_row(screen, &switches, rows, VIDEO_LEAVES_ID, leaves, nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_LIGHTING_ID,
                                    video_settings_get(VIDEO_SMOOTH_LIGHTING), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_PNG_SKINS_ID, video_settings_get(VIDEO_PNG_SKINS),
@@ -506,21 +515,20 @@ void video_options_ui_destroy(void *screen) {
     owner = nullptr;
     rows = nullptr;
     rebuild_pending = 0;
+    reveal_pending = 0;
 }
 
 /* GUI Layout: a dropdown row kept with the base rows, so the Advanced rebuild leaves it alone */
 static int insert_gui_row(void *screen, UiSharedVector *graphics, void *before_row) {
     UiShared row{};
-    if (!ui_dropdown_create(screen, VIDEO_GUI_ID, 0, 0, 240, 24, &gui_options, &gui_control)) {
+    const int override = gui_layout_server_override();
+    const bool by_server = override != GUI_LAYOUT_NO_OVERRIDE;
+    if (!ui_dropdown_create(screen, VIDEO_GUI_ID, 0, 0, 240, 24,
+                            by_server ? &server_gui_options[override] : &gui_options, &gui_control)) {
         return 0;
     }
     ui_screen_remove_button(screen, gui_control.object);
-    /* server override: show its choice, leave the player's setting alone */
-    const bool by_server = gui_layout_server_override() != GUI_LAYOUT_NO_OVERRIDE;
-    ui_dropdown_set_value(gui_dropdown(), gui_layout_effective());
-    if (by_server) {
-        static_cast<UiElementView *>(gui_dropdown())->active = 0;
-    }
+    ui_dropdown_set_value(gui_dropdown(), by_server ? chat_layout_active() : gui_layout_effective());
     if (!ui_option_row_create_shared(&gui_control, by_server ? "options.numc3ds.guiLayoutServer" : "options.numc3ds.guiLayout",
                                      by_server ? "GUI Layout (set by server)" : "GUI Layout", nullptr, &row)) {
         ui_shared_release(&gui_control);
@@ -594,7 +602,28 @@ int video_options_ui_dispatch(void *screen, void *button) {
            (button == gui_dropdown() || ui_controls_dispatch(&switches, button));
 }
 
+/* scroll up until the whole open list is on the screen */
+static void reveal_popup(void *screen) {
+    void *dropdown = opened_dropdown();
+    reveal_pending = 0;
+    void *container = dropdown ? ui_grid_screen_container(screen) : nullptr;
+    void *pane = ui_scrolling_container_get_pane(container);
+    if (!pane) {
+        return;
+    }
+    constexpr int BOTTOM = 236;
+    const int below = static_cast<UiElementView *>(dropdown)->y +
+                      static_cast<UiDropdownView *>(dropdown)->popup_height - BOTTOM;
+    if (below > 0) {
+        ui_scrolling_pane_set_offset(pane, ui_scrolling_pane_get_offset(pane) - static_cast<float>(below));
+        ui_scrolling_container_relayout(screen, container);
+    }
+}
+
 int video_options_ui_update(void *screen) {
+    if (reveal_pending && graphics_active(screen)) {
+        reveal_popup(screen);
+    }
     if (screen != owner || !rebuild_pending) {
         return 0;
     }
