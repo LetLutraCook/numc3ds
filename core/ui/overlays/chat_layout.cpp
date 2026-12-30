@@ -14,12 +14,13 @@ constexpr int bar_x = 6;
 constexpr int bar_y = 2;
 constexpr int bar_width = 308;
 constexpr int hotbar_shift = 13;
+constexpr int stock_ground_top = 41;
 constexpr int panel_width = 260;
 constexpr int panel_top = 54;
 constexpr int panel_bottom = 213;
 /* centers the 148 pixel map in the panel */
-constexpr float map_shift_x = 27.f;
-constexpr float map_shift_y = -28.f;
+constexpr int map_shift_x = 27;
+constexpr int map_shift_y = -28;
 constexpr float armor_shift_x = -16.f;
 constexpr int coordinates_right = 315;
 constexpr int coordinates_y = 221;
@@ -100,6 +101,9 @@ constinit void *empty_component = empty_vtable;
 /* the stock drawing also does the held map and the markers, so it runs with everything but the map left out */
 void render_map(void *screen, int x, int y, float tick) {
     auto *hud = hud_view(screen);
+    /* the stock background moves along with the map, this is the part it leaves open on the left */
+    ui_fill(screen, 0, stock_ground_top + map_shift_y, map_shift_x, screen_height + map_shift_y,
+            reinterpret_cast<const Color *>(SEAM_InGamePlayScreen_groundColor));
     auto *inventory = static_cast<UiElementView *>(hud->inventory_button);
     auto *crafting = static_cast<UiElementView *>(hud->crafting_button);
     void *hotbar = hud->hotbar;
@@ -110,7 +114,7 @@ void render_map(void *screen, int x, int y, float tick) {
     inventory->visible = crafting->visible = 0;
     MapTransform transform;
     map_transform_push(&transform);
-    map_transform_translate(&transform, map_shift_x, map_shift_y, 0.f);
+    map_transform_translate(&transform, static_cast<float>(map_shift_x), static_cast<float>(map_shift_y), 0.f);
     reinterpret_cast<RenderBottom>(bottom_hook.trampoline)(screen, x, y, tick);
     map_transform_pop(&transform);
     inventory->visible = inventory_visible;

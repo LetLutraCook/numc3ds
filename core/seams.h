@@ -2614,6 +2614,7 @@
 #define SEAM_InGamePlayScreen_mapTexturePrefix 0x00677684u
 #define SEAM_InGamePlayScreen_openCommandBlock 0x0019678Cu
 #define SEAM_InGamePlayScreen_renderBottomScreen 0x006762BCu
+#define SEAM_InGamePlayScreen_groundColor 0x00B16C38u
 #define SEAM_InGamePlayScreen_updateMapData 0x00675488u
 #define SEAM_InGamePlayScreen_renderHeldMaps 0x00677D3Cu
 #define SEAM_HudScreen_destructor 0x00679340u
