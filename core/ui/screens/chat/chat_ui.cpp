@@ -52,11 +52,17 @@ enum {
 
 namespace {
 
-/* the small font holds ASCII only, other lines keep the regular font. 0xC2 0xA7 is the
+/* U+0400 to U+045F, and U+0490 and U+0491 */
+bool is_cyrillic(u8 lead, u8 next) {
+    return (lead == 0xD0 && next >= 0x80 && next <= 0xBF) || (lead == 0xD1 && next >= 0x80 && next <= 0x9F) ||
+           (lead == 0xD2 && (next == 0x90 || next == 0x91));
+}
+
+/* the small font holds ASCII and Cyrillic, other lines keep the regular font. 0xC2 0xA7 is the
    formatting sign, or 0x1E once the game has read the text */
 bool small_font_covers(const char *text) {
     for (const u8 *at = reinterpret_cast<const u8 *>(text); *at; at++) {
-        if (*at == 0xC2 && at[1] == 0xA7) {
+        if ((*at == 0xC2 && at[1] == 0xA7) || is_cyrillic(*at, at[1])) {
             at++;
         } else if (*at == 0x1E && at[1]) {
             at++;
