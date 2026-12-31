@@ -57,6 +57,12 @@ struct EditSchedule {
 enum {
     BUILDER_FREE_BEGIN = 0x858,
     BUILDER_FREE_END = 0x85c,
+    BUILDER_CAMERA = 0x908,
+    CAMERA_REGION = 0x370,
+    REGION_CHUNK_SOURCE = 0x10,
+    MESH_CHUNK_VIEW = 0x10,
+    CHUNK_SOURCE_DIMENSION = 0xC,
+    CHUNK_SOURCE_PARENT = 0x10,
     COMPLETION_CAPTURE = 4,
     COMPLETION_CLONE = 0,
     COMPLETION_DELETE = 2,
@@ -650,6 +656,21 @@ static int hold_completion(EditSchedule *schedule, void *job, void *chunk) {
     return 1;
 }
 
+static void *pointer_at(const void *object, u32 offset) {
+    return *reinterpret_cast<void *const *>(static_cast<const u8 *>(object) + offset);
+}
+
+/* the renderer of a new dimension can get the address of the old one. a mesh started before the change then finds a
+   builder here, but its own mesh builder still reads from the chunk source of the old dimension, which is freed. a new
+   chunk source can get the old address too, so the dimension is compared as well */
+static int from_old_dimension(const void *builder, const void *chunk) {
+    const void *mesh_builder = static_cast<const RenderChunkView *>(chunk)->builder;
+    const void *view = mesh_builder ? pointer_at(mesh_builder, MESH_CHUNK_VIEW) : nullptr;
+    const void *source = pointer_at(pointer_at(pointer_at(builder, BUILDER_CAMERA), CAMERA_REGION), REGION_CHUNK_SOURCE);
+    return view && (pointer_at(view, CHUNK_SOURCE_PARENT) != source ||
+                    pointer_at(view, CHUNK_SOURCE_DIMENSION) != pointer_at(source, CHUNK_SOURCE_DIMENSION));
+}
+
 static void complete(void *job) {
     void **capture = *reinterpret_cast<void ***>(static_cast<u8 *>(job) + COMPLETION_CAPTURE);
     void *chunk = capture[0];
@@ -661,6 +682,10 @@ static void complete(void *job) {
         if (untracked_builders) {
             reinterpret_cast<void (*)(void *)>(completion_hook.trampoline)(job);
         }
+        return;
+    }
+    if (from_old_dimension(builder, chunk)) {
+        /* publishing would put the old mesh builder into the pool of the new dimension */
         return;
     }
     if (schedule->queued_builds) {
