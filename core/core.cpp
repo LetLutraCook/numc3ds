@@ -20,6 +20,7 @@
 #include "../diagnostics/particle_texture_trace.h"
 #include "../diagnostics/offhand_render_trace.h"
 #include "resource_lifecycle.h"
+#include "world/autosave.h"
 #include "world/generation/structure_placement.h"
 #include "world/generation/mega_tree_clearance.h"
 #include "world/generation/feature_section_reads.h"
@@ -49,6 +50,7 @@
 #include "ui/vanilla/options_ui.h"
 #include "ui/overlays/hand_visibility.h"
 #include "ui/overlays/experience_hud.h"
+#include "ui/overlays/chat_layout.h"
 #include "ui/overlays/hud_text.h"
 #include "ui/vanilla/progress_screen_ui.h"
 #include "ui/vanilla/main_menu_buttons.h"
@@ -96,6 +98,7 @@
 #include "render/terrain_occlusion.h"
 #include "render/terrain_draw_batch.h"
 #include "render/dropped_items_3d.h"
+#include "render/held_item_refresh.h"
 #include "render/cactus_faces.h"
 #include "render/offhand_pose.h"
 #include "render/gpu_stream_flush.h"
@@ -120,6 +123,7 @@
 #include "render/texture_mip_upload.h"
 #include "audio/music_streams.h"
 #include "audio/ui_sound_samples.h"
+#include "runtime/memory_guard.h"
 #include "runtime/worker_completion.h"
 #include "runtime/blocked_runtime.h"
 #include "runtime/auxiliary_workers.h"
@@ -186,6 +190,7 @@ static const SubsystemRegistration subsystems[] = {
     {"sign_text", sign_text_install},
     {"ui_click_sound", ui_click_sound_install_hooks},
     {"ui_screen_stack", ui_screen_stack_install},
+    {"autosave", autosave_install},
     {"ui_selection_style", ui_selection_style_install_hooks},
     {"ui_menu_theme", ui_menu_theme_install},
     {"ui_background", ui_background_install_hooks},
@@ -213,6 +218,8 @@ static const SubsystemRegistration subsystems[] = {
     {"options_file", options_file_install},
     {"options_ui", options_ui_install_hooks},
     {"hand_visibility", hand_visibility_install_hook},
+    /* replaces the stock bottom screen, so the other bottom screen hooks layer over it */
+    {"chat_layout", chat_layout_install},
     {"experience_hud", experience_hud_install},
     {"hud_text", hud_text_install},
     {"progress_screen_ui", progress_screen_ui_install_hooks},
@@ -303,6 +310,7 @@ static const SubsystemRegistration subsystems[] = {
     {"local_mining_progress", local_mining_progress_install},
     /* layers after client_minimap's HUD render and destructor hooks */
     {"profiler_overlay", profiler_overlay_install},
+    {"memory_guard", memory_guard_install},
     {"frame_presentation", frame_presentation_install},
     {"options_dpad_values", options_dpad_values_install},
 #ifdef NUMC3DS_LIGHTING_AUDIT
@@ -315,6 +323,7 @@ static const SubsystemRegistration subsystems[] = {
     {"entity_render_limits", entity_render_limits_install},
     {"terrain_draw_batch", terrain_draw_batch_install},
     {"dropped_items_3d", dropped_items_3d_install},
+    {"held_item_refresh", held_item_refresh_install},
     {"cactus_faces", cactus_faces_install},
     {"build_candidates_fast", build_candidates_fast_install},
     {"terrain_occlusion", terrain_occlusion_install},

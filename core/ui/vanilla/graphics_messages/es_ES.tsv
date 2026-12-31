@@ -10,14 +10,13 @@ options.graphics.fast	Rápido #
 options.graphics.fancy	Sofisticada #
 options.off	NO #
 options.renderWeather	Tiempo atmosférico	#
-options.numc3ds.hudTop	Pantalla superior
-options.numc3ds.hudBottom	Pantalla inferior
-options.numc3ds.hudLocation	Ubicación del HUD
+chat.numc3ds.tapToType	Toca para escribir
 options.numc3ds.chatSize	Tamaño del chat
 options.numc3ds.chatSmall	Pequeño
-options.numc3ds.chatMedium	Mediano
 options.numc3ds.chatDefault	Predeterminado
 options.numc3ds.guiLayout	Diseño de la interfaz
 options.numc3ds.guiNuMC3DS	NuMC3DS (predeterminado)
 options.numc3ds.guiClassic	Clásico
 options.numc3ds.guiLayoutServer	Diseño de la interfaz (definido por el servidor)
+options.numc3ds.autosave	Autoguardado
+options.numc3ds.autosaveMinutes	%s min

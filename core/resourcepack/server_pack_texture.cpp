@@ -1,6 +1,7 @@
 #include "../../diagnostics/resourcepack/service_trace.h"
 #include "server_pack_texture.h"
 #include "server_pack_resources.h"
+#include "pack_loose_textures.h"
 #include "../state.h"
 #include "../world_transfer/world_transfer_fs.h"
 #include "../../diagnostics/network_debug.h"
@@ -36,6 +37,10 @@ static void on_atlas_texture_load(void *location, void *container) {
         DIAGNOSTIC_IF_ENABLED(NET_LOG_INFO, diagnostic_server_pack_texture_atlas_texture_load(filename, result != 0));
         return;
     }
+    if (pack_loose_texture_load(location, container)) {
+        return;
+    }
+    pack_loose_texture_seen(location, 0);
     reinterpret_cast<void (*)(void *, void *)>(texture_load_hook.trampoline)(location, container);
 }
 

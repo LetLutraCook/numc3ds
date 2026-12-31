@@ -80,6 +80,20 @@ void terrain_mesh_culling_prepare(const void *camera) {
     }
 }
 
+bool terrain_leaf_fronts_only(const void *chunk) {
+    if (!eyes_valid) {
+        return true;
+    }
+    constexpr float half_section = 8.f, far_away = 28.f;
+    const int *position = reinterpret_cast<const int *>(static_cast<const unsigned char *>(chunk) + CHUNK_POSITION);
+    float squared = 0.f;
+    for (unsigned axis = 0; axis < 3; axis++) {
+        const float away = eye[axis] - (static_cast<float>(position[axis]) + half_section);
+        squared += away * away;
+    }
+    return squared < far_away * far_away;
+}
+
 int terrain_mesh_culling_begin(const void *chunk, unsigned layer, const void *material, TerrainMeshCull *out) {
     if (!frustums) {
         return 0;
@@ -98,7 +112,8 @@ int terrain_mesh_culling_begin(const void *chunk, unsigned layer, const void *ma
     out->margin_index = layer == 4 || layer == 9;
     out->margin = out->margin_index ? 1.01f : 0.01f;
     out->back_faces = eyes_valid && (terrain_material_one_sided(material) ||
-                                     (terrain_leaf_layer(layer) && video_settings_get(VIDEO_LEAF_FACE_CULLING)));
+                                     (terrain_leaf_layer(layer) && video_settings_get(VIDEO_LEAF_FACE_CULLING) &&
+                                      terrain_leaf_fronts_only(chunk)));
     out->planes_ready = false;
     for (unsigned axis = 0; axis < 3; axis++) {
         out->position[axis] = static_cast<float>(position[axis]);

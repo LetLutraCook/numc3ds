@@ -2,14 +2,18 @@
 #include "frame_presentation.h"
 #include "../hook_manager.h"
 #include "../seams.h"
+#include "../runtime/memory_guard.h"
 #include "../runtime/system_tick.h"
+#include "../settings/video_settings.h"
+#include "../state.h"
 #include "../../diagnostics/graphics_stall.h"
 #include <3ds.h>
 
 /* each finished frame asks the GX thread for a swap, top vblank shows the latest request. frames running the
    20hz tick take over a refresh, so shorter ones after can finish in the same refresh, newer replaces older and the
    next refresh repeats the image. if that's about to happen and the next frame will probably miss, hold the new one
-   and swap next vblank. otherwise native swap */
+   and swap next vblank. otherwise native swap.
+   with a frame rate limit a frame starts, and is shown, a fixed number of refreshes after the one before */
 
 enum : u32 {
     DEVICE_TOP_BUFFERS = 0x16C,
@@ -29,6 +33,8 @@ enum : u32 {
     /* ARM11 ticks per 59.83 Hz refresh */
     REFRESH_TICKS = 4481134u,
     LONGEST_FRAME_SAMPLE = 2 * REFRESH_TICKS,
+    /* stop waiting if the screen stops refreshing */
+    LONGEST_LIMIT_WAIT = 8 * REFRESH_TICKS,
 };
 
 /* display slot states, the native vblank handler promotes ready slots and frees shown ones; submitFrame treats any
@@ -53,8 +59,14 @@ constinit static std::atomic<u32> frame_sequence{}, frame_start{}, submit_sequen
 constinit static std::atomic<u32> target_sequence[RENDER_TARGETS]{};
 constinit static std::atomic<u32> frame_ticks[FRAME_HISTORY]{};
 
+/* counted by the GX thread */
+constinit static std::atomic<u32> refreshes{};
+
+/* main thread only */
+constinit static u32 frame_refresh{};
+
 /* GX thread only */
-constinit static u32 last_vblank{};
+constinit static u32 last_vblank{}, next_show{};
 
 static u32 now_ticks() {
     return static_cast<u32>(system_tick());
@@ -97,7 +109,29 @@ static void wait_for_display_slot(const u8 *device) {
         : "i"(wait_for_display_slot), "i"(SEAM_DisplayContext_displaySlotTest));
 }
 
+/* how many refreshes each frame lasts at least */
+static u32 refreshes_per_frame() {
+    static constexpr u32 lengths[] = {3, 2, 1};
+    return lengths[video_settings_get(VIDEO_MAX_FRAMERATE)];
+}
+
+/* menus and loading stay as fast as they can */
+static void wait_for_turn() {
+    const u32 length = refreshes_per_frame();
+    if (length > 1 && reinterpret_cast<void *(*)(void *)>(SEAM_Player_getPlayer)(s->host.minecraft_game)) {
+        const u32 start = now_ticks();
+        while (refreshes.load(std::memory_order_relaxed) - frame_refresh < length &&
+               now_ticks() - start < LONGEST_LIMIT_WAIT) {
+            svcSleepThread(500000);
+        }
+    }
+    frame_refresh = refreshes.load(std::memory_order_relaxed);
+}
+
 static void frame(u32 a, u32 b, u32 c, u32 d) {
+    void *const game = s->host.minecraft_game;
+    memory_guard_frame(game ? reinterpret_cast<void *(*)(void *)>(SEAM_Player_getPlayer)(game) : nullptr);
+    wait_for_turn();
     const u32 now = now_ticks();
     const u32 sequence = frame_sequence.load(std::memory_order_relaxed);
     if (sequence) {
@@ -156,6 +190,15 @@ static int next_frame_misses_following_refresh(const u8 *device) {
     return static_cast<s32>(next_start + longest - (next_vblank + REFRESH_TICKS)) > 0;
 }
 
+/* a frame requested now is shown at the next refresh */
+static int shown_too_early() {
+    return refreshes_per_frame() > 1 && static_cast<s32>(refreshes.load(std::memory_order_relaxed) + 1 - next_show) < 0;
+}
+
+static void showing() {
+    next_show = refreshes.load(std::memory_order_relaxed) + 1 + refreshes_per_frame();
+}
+
 /* GX thread, a newer completion supersedes a held frame whose swap was never requested */
 static void complete(int count) {
     u8 *device = active_device();
@@ -166,13 +209,15 @@ static void complete(int count) {
             }
         }
         const u32 completing = device_word(device, DEVICE_COMPLETING_DISPLAY);
-        if (completing < DISPLAY_SLOTS && other_frame_waiting(device, completing) &&
-            next_frame_misses_following_refresh(device)) {
+        if (completing < DISPLAY_SLOTS &&
+            (shown_too_early() ||
+             (other_frame_waiting(device, completing) && next_frame_misses_following_refresh(device)))) {
             device[DEVICE_RENDER_TARGET_STATES + device_word(device, DEVICE_COMPLETING_RENDER_TARGET)] = 0;
             device[DEVICE_DISPLAY_STATES + completing] = SLOT_HELD;
             return;
         }
     }
+    showing();
     reinterpret_cast<CompleteFn>(complete_hook.trampoline)(count);
 }
 
@@ -183,8 +228,9 @@ static void vblank(unsigned display) {
         return;
     }
     last_vblank = now_ticks();
+    refreshes.store(refreshes.load(std::memory_order_relaxed) + 1, std::memory_order_relaxed);
     u8 *device = active_device();
-    if (!device) {
+    if (!device || shown_too_early()) {
         return;
     }
     for (u32 slot = 0; slot < DISPLAY_SLOTS; slot++) {
@@ -196,6 +242,7 @@ static void vblank(unsigned display) {
         swap(BOTTOM_DISPLAY, device_word(device, DEVICE_BOTTOM_BUFFERS + slot * 4), 0, DISPLAY_WIDTH,
              DISPLAY_FORMAT_RGB8);
         device[DEVICE_DISPLAY_STATES + slot] = SLOT_READY;
+        showing();
         return;
     }
 }

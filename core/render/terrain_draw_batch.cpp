@@ -119,7 +119,7 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
     int culling = terrain_mesh_culling_begin(chunk, static_cast<unsigned>(layer), material, &cull);
     const bool leaves =
         terrain_leaf_layer(static_cast<unsigned>(layer)) && video_settings_get(VIDEO_LEAF_FACE_CULLING);
-    const bool by_face = !merged || leaves;
+    const bool by_face = !merged || leaves, fronts_only = leaves && terrain_leaf_fronts_only(chunk);
     if (!by_face && !culling) {
         if (timing) {
             int count = *reinterpret_cast<const int *>(bytes + MERGED_RANGES + layer * 8 + 4);
@@ -133,7 +133,10 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
     }
     const int *ranges = reinterpret_cast<const int *>(
         bytes + (by_face ? FACE_RANGES + layer * LAYER_STRIDE : MERGED_RANGES + layer * 8));
-    unsigned mask = by_face ? *reinterpret_cast<const unsigned *>(bytes + FACE_MASK) : 1u;
+    /* the mask leaves out the sides that face away */
+    unsigned mask = !by_face                 ? 1u
+                    : leaves && !fronts_only ? ~0u
+                                             : *reinterpret_cast<const unsigned *>(bytes + FACE_MASK);
     mask &= (1u << FACE_GROUPS) - 1;
     unsigned indices = culling ? cull.indices : static_cast<int>(MAX_RANGE);
     unsigned requested = 0;
@@ -159,7 +162,7 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
     }
     Batch batch = {chunk, material, texture, second_texture, 0, 0, timing != 0};
     unsigned cached_parent = ~0u, children = 0;
-    u32 *one_sided = leaves && !terrain_material_one_sided(material) ? one_sided_begin() : nullptr;
+    u32 *one_sided = fronts_only && !terrain_material_one_sided(material) ? one_sided_begin() : nullptr;
     for (unsigned remaining = mask; remaining; remaining &= remaining - 1) {
         unsigned face = static_cast<unsigned>(__builtin_ctz(remaining));
         if (ranges[face * 2 + 1] <= 0) {

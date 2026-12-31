@@ -28,7 +28,6 @@ static ProfilerSlider sliders[] = {
     {PROFILER_SCREEN, "options.numc3ds.profilerScreen", "Overlay screen", screen_names, nullptr, nullptr},
     {PROFILER_F3_BUTTONS, "options.numc3ds.profilerF3Buttons", "F3 buttons", f3_names, nullptr, nullptr},
     {PROFILER_CORNER, "options.numc3ds.profilerCorner", "Overlay corner", corner_names, nullptr, nullptr},
-    {PROFILER_SCALE, "options.numc3ds.profilerScale", "Overlay scale", nullptr, "%", nullptr},
     {PROFILER_OPACITY, "options.numc3ds.profilerOpacity", "Background opacity", nullptr, "%", nullptr},
 };
 

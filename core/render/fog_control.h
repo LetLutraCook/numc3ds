@@ -4,5 +4,6 @@
 int fog_control_enabled();
 void fog_control_set_enabled(int enabled);
 int fog_control_install_hook();
+void fog_control_extend_view(void *camera);
 
 #endif

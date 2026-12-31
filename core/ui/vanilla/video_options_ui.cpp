@@ -4,7 +4,10 @@
 #include "../components/ui_option_row.h"
 #include "../components/ui_slider.h"
 #include "../components/ui_dropdown.h"
+#include "../components/ui_scrolling_pane.h"
+#include "../framework/ui_runtime.h"
 #include "../framework/ui_localize.h"
+#include "../overlays/chat_layout.h"
 #include "../framework/ui_native_vtable.h"
 #include "../framework/ui_screen_vtables.h"
 #include "../framework/ui_input.h"
@@ -13,8 +16,9 @@
 #include "../../settings/gui_layout.h"
 
 constexpr int VIDEO_PNG_SKINS_ID = 2425;
+constexpr int VIDEO_MEMORY_GUARD_ID = 2428;
 
-enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIGHTING_ID, VIDEO_HUD_ID, VIDEO_FOG_ID, VIDEO_GUI_ID, VIDEO_DRAWING_ID, VIDEO_WORLD_EXIT_ID };
+enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIGHTING_ID, VIDEO_FOG_ID = 2405, VIDEO_GUI_ID, VIDEO_DRAWING_ID, VIDEO_WORLD_EXIT_ID };
 
 constexpr int VIDEO_STRUCTURES_ID = 2420;
 
@@ -34,9 +38,13 @@ struct VideoSlider {
     void *slider;
 };
 
+/* the first ones are always there, the rest are advanced */
+constexpr unsigned BASIC_SLIDERS = 3;
+
 static VideoSlider sliders[] = {
-    {VIDEO_CHAT_SIZE, "options.numc3ds.chatSize", "Chat Size", VIDEO_CHAT_SMALL, VIDEO_CHAT_DEFAULT, 1, nullptr},
+    {VIDEO_CHAT_SIZE, "options.numc3ds.chatSize", "Chat Size", VIDEO_CHAT_SMALL, VIDEO_CHAT_REGULAR, 1, nullptr},
     {VIDEO_CLOUDS, "options.renderClouds", "Clouds", VIDEO_OFF, VIDEO_FANCY, 1, nullptr},
+    {VIDEO_MAX_FRAMERATE, "options.framerateLimit", "Max Framerate", VIDEO_FRAMERATE_20, VIDEO_FRAMERATE_60, 1, nullptr},
     {VIDEO_MIPMAP_LEVELS, "options.mipmapLevels", "Mipmap Levels", 0, VIDEO_MAX_MIPMAP_LEVEL, 1, nullptr},
     {VIDEO_PARTICLE_DISTANCE, "options.particleRenderDistance", "Particle Render Distance", 16, 128, 16, nullptr},
     {VIDEO_WEATHER, "options.renderWeather", "Weather Effects", VIDEO_OFF, VIDEO_FANCY, 1, nullptr},
@@ -51,8 +59,8 @@ constinit static void *owner{};
 constinit static UiSharedVector *rows{};
 constinit static unsigned base_count{};
 constinit static int rebuild_pending{};
+constinit static int reveal_pending{};
 constinit static UiControlSet switches{};
-constinit static UiShared hud_control{};
 constinit static UiShared gui_control{};
 constinit static UiMenuBindings input_bindings{};
 constinit static UiShared advanced_native_rows[2]{};
@@ -63,10 +71,6 @@ constinit static InputFn native_move[2]{};
 
 constexpr int VIDEO_LOOT_TABLES_ID = 2424;
 
-static void *hud_dropdown() {
-    return hud_control.object;
-}
-
 static void *gui_dropdown() {
     return gui_control.object;
 }
@@ -75,52 +79,41 @@ static bool graphics_active(void *screen) {
     return screen && screen == owner && static_cast<UiOptionsScreenView *>(screen)->category == GRAPHICS_CATEGORY;
 }
 
-static void hud_changed(void *, int id) {
-    if (owner && id == VIDEO_HUD_ID) {
-        video_settings_set(VIDEO_HUD_LOCATION, ui_dropdown_value(hud_dropdown()));
-    } else if (owner && id == VIDEO_GUI_ID && gui_layout_server_override() == GUI_LAYOUT_NO_OVERRIDE) {
+static void gui_changed(void *, int id) {
+    if (owner && id == VIDEO_GUI_ID && gui_layout_server_override() == GUI_LAYOUT_NO_OVERRIDE) {
         video_settings_set(VIDEO_GUI_LAYOUT, ui_dropdown_value(gui_dropdown()));
     }
 }
 
-static void hud_toggled(void *, void *, int) {
+static void gui_toggled(void *, void *, int expanded) {
+    reveal_pending = expanded;
 }
 
-static void *hud_listener_vtable[] = {nullptr, nullptr, reinterpret_cast<void *>(hud_changed),
-                                      reinterpret_cast<void *>(hud_toggled)};
-static UiDropdownListener hud_listener{hud_listener_vtable};
-static const char *const hud_choices[] = {"options.numc3ds.hudTop", "options.numc3ds.hudBottom"};
-static const UiDropdownOptions hud_options{hud_choices, 2, &hud_listener};
+static void *gui_listener_vtable[] = {nullptr, nullptr, reinterpret_cast<void *>(gui_changed),
+                                      reinterpret_cast<void *>(gui_toggled)};
+static UiDropdownListener gui_listener{gui_listener_vtable};
+/* in the order of the setting's values */
 static const char *const gui_choices[] = {"options.numc3ds.guiNuMC3DS", "options.numc3ds.guiClassic"};
-static const UiDropdownOptions gui_options{gui_choices, 2, &hud_listener};
+static const UiDropdownOptions gui_options{gui_choices, 2, &gui_listener};
 
-static void cancel_hud_dropdown(void *dropdown) {
+static void cancel_dropdown(void *dropdown) {
     auto *control = static_cast<UiDropdownView *>(dropdown);
     ui_dropdown_set_value(dropdown, control->previous_index);
-    hud_changed(nullptr, dropdown == gui_dropdown() ? VIDEO_GUI_ID : VIDEO_HUD_ID);
+    gui_changed(nullptr, VIDEO_GUI_ID);
     ui_dropdown_close(dropdown);
 }
 
 /* the open dropdown, else the selected one when OK opens it */
 static void *input_dropdown(int binding) {
-    void *dropdowns[] = {hud_dropdown(), gui_dropdown()};
-    for (void *dropdown : dropdowns) {
-        if (ui_dropdown_opened(dropdown)) {
-            return dropdown;
-        }
-    }
-    for (void *dropdown : dropdowns) {
-        if (dropdown && static_cast<UiElementView *>(dropdown)->selected && binding == input_bindings.ok) {
-            return dropdown;
-        }
+    void *dropdown = gui_dropdown();
+    if (ui_dropdown_opened(dropdown) ||
+        (dropdown && static_cast<UiElementView *>(dropdown)->selected && binding == input_bindings.ok)) {
+        return dropdown;
     }
     return nullptr;
 }
 
 static void *opened_dropdown() {
-    if (ui_dropdown_opened(hud_dropdown())) {
-        return hud_dropdown();
-    }
     return ui_dropdown_opened(gui_dropdown()) ? gui_dropdown() : nullptr;
 }
 
@@ -130,7 +123,7 @@ static void mapped(void *screen, int binding, int event) {
     if (dropdown) {
         int direction = ui_input_navigation_direction(input_bindings, binding);
         if (opened && binding == input_bindings.cancel) {
-            cancel_hud_dropdown(dropdown);
+            cancel_dropdown(dropdown);
         } else if (opened && direction) {
             ui_dropdown_move(dropdown, direction);
         } else {
@@ -234,6 +227,9 @@ static void pressed(void *screen, void *button) {
         case VIDEO_WORLD_EXIT_ID:
             video_settings_set(VIDEO_FAST_WORLD_EXIT, enabled);
             break;
+        case VIDEO_MEMORY_GUARD_ID:
+            video_settings_set(VIDEO_MEMORY_GUARD, enabled);
+            break;
     }
 }
 
@@ -328,6 +324,12 @@ static const UiControlSpec switch_specs[] = {
      .label_text = "Fast World Exit",
      .visible = 1,
      .on_press = pressed},
+    {.id = VIDEO_MEMORY_GUARD_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.memoryGuard",
+     .label_text = "Memory Guard",
+     .visible = 1,
+     .on_press = pressed},
 };
 
 static void slider_changed(void *screen, float value, void *context) {
@@ -343,9 +345,8 @@ static void slider_caption(void *context, char *text, unsigned capacity) {
     char title[96], display[64];
     ui_localized_label(title, sizeof(title), slider->key, slider->fallback);
     if (slider->setting == VIDEO_CHAT_SIZE) {
-        static const char *keys[] = {"options.numc3ds.chatSmall", "options.numc3ds.chatMedium",
-                                    "options.numc3ds.chatDefault"};
-        static const char *fallback[] = {"Small", "Medium", "Default"};
+        static const char *keys[] = {"options.numc3ds.chatSmall", "options.numc3ds.chatDefault"};
+        static const char *fallback[] = {"Small", "Default"};
         ui_localized_label(display, sizeof(display), keys[value], fallback[value]);
     } else if (slider->setting == VIDEO_CLOUDS || slider->setting == VIDEO_WEATHER) {
         static const char *keys[] = {"options.off", "options.graphics.fast", "options.graphics.fancy"};
@@ -361,6 +362,11 @@ static void slider_caption(void *context, char *text, unsigned capacity) {
             value = VIDEO_OFF;
         }
         ui_localized_label(display, sizeof(display), keys[value], fallback[value]);
+    } else if (slider->setting == VIDEO_MAX_FRAMERATE) {
+        static const char *rates[] = {"20 FPS", "30 FPS", "60 FPS"};
+        unsigned length = 0;
+        display[0] = 0;
+        append(display, sizeof(display), &length, rates[value]);
     } else if (slider->setting == VIDEO_ENTITY_DISTANCE && value >= VIDEO_ENTITY_DISTANCE_UNLIMITED) {
         ui_localized_label(display, sizeof(display), "options.unlimited", "Unlimited");
     } else {
@@ -409,17 +415,6 @@ static int append_rows(void *screen) {
     }
     void *options = (reinterpret_cast<void *(*)(void *)>(SEAM_MinecraftGame_getOptions))(ui_screen_game(screen));
     int leaves = options && (static_cast<const OptionsView *>(options))->transparent_leaves != 0;
-    UiShared hud_row{};
-    if (!ui_dropdown_create(screen, VIDEO_HUD_ID, 0, 0, 240, 24, &hud_options, &hud_control)) {
-        return 0;
-    }
-    ui_screen_remove_button(screen, hud_control.object);
-    ui_dropdown_set_value(hud_dropdown(), video_settings_get(VIDEO_HUD_LOCATION));
-    if (!ui_option_row_create_shared(&hud_control, "options.numc3ds.hudLocation", "HUD location", nullptr, &hud_row)) {
-        return 0;
-    }
-    reinterpret_cast<void (*)(void *, const UiShared *)>(SEAM_OptionsVector_push)(rows, &hud_row);
-    ui_shared_release(&hud_row);
     if (!options_append_switch_row(screen, &switches, rows, VIDEO_LEAVES_ID, leaves, nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_LIGHTING_ID,
                                    video_settings_get(VIDEO_SMOOTH_LIGHTING), nullptr) ||
@@ -429,6 +424,7 @@ static int append_rows(void *screen) {
         !append_slider(screen, &sliders[1]) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_DYNAMIC_LIGHTS_ID,
                                    video_settings_get(VIDEO_DYNAMIC_LIGHTS), nullptr) ||
+        !append_slider(screen, &sliders[2]) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_ADVANCED_ID, video_settings_get(VIDEO_ADVANCED),
                                    nullptr)) {
         return 0;
@@ -455,14 +451,16 @@ static int append_rows(void *screen) {
         !options_append_switch_row(screen, &switches, rows, VIDEO_DRAWING_ID,
                                    video_settings_get(VIDEO_FAST_CHUNK_DRAWING), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_WORLD_EXIT_ID,
-                                   video_settings_get(VIDEO_FAST_WORLD_EXIT), nullptr)) {
+                                   video_settings_get(VIDEO_FAST_WORLD_EXIT), nullptr) ||
+        !options_append_switch_row(screen, &switches, rows, VIDEO_MEMORY_GUARD_ID,
+                                   video_settings_get(VIDEO_MEMORY_GUARD), nullptr)) {
         return 0;
     }
     if (!options_append_switch_row(screen, &switches, rows, VIDEO_LEAVE_WRITES_ID,
                                    video_settings_get(VIDEO_SKIP_LEAVE_WRITES), nullptr)) {
         return 0;
     }
-    for (unsigned index = 2; index < sizeof(sliders) / sizeof(sliders[0]); index++) {
+    for (unsigned index = BASIC_SLIDERS; index < sizeof(sliders) / sizeof(sliders[0]); index++) {
         if (!append_slider(screen, &sliders[index])) {
             return 0;
         }
@@ -476,7 +474,6 @@ static int append_rows(void *screen) {
 
 static void discard_rows() {
     ui_controls_destroy(&switches);
-    ui_shared_release(&hud_control);
     for (unsigned index = 0; index < sizeof(sliders) / sizeof(sliders[0]); index++) {
         sliders[index].slider = nullptr;
     }
@@ -490,7 +487,6 @@ void video_options_ui_destroy(void *screen) {
         return;
     }
     ui_controls_destroy(&switches);
-    ui_shared_release(&hud_control);
     ui_shared_release(&gui_control);
     for (unsigned index = 0; index < sizeof(sliders) / sizeof(sliders[0]); index++) {
         sliders[index].slider = nullptr;
@@ -505,6 +501,7 @@ void video_options_ui_destroy(void *screen) {
     owner = nullptr;
     rows = nullptr;
     rebuild_pending = 0;
+    reveal_pending = 0;
 }
 
 /* GUI Layout: a dropdown row kept with the base rows, so the Advanced rebuild leaves it alone */
@@ -572,31 +569,49 @@ void video_options_ui_before_select_category(void *screen, int category) {
     if (!screen || screen != owner || category == GRAPHICS_CATEGORY) {
         return;
     }
-    void *dropdowns[] = {hud_dropdown(), gui_dropdown()};
-    for (void *dropdown : dropdowns) {
-        if (!dropdown) {
-            continue;
-        }
-        if (ui_dropdown_opened(dropdown)) {
-            cancel_hud_dropdown(dropdown);
-        }
-        reinterpret_cast<void (*)(void *, int)>(SEAM_GuiElement_setSelected)(dropdown, 0);
+    void *dropdown = gui_dropdown();
+    if (!dropdown) {
+        return;
     }
+    if (ui_dropdown_opened(dropdown)) {
+        cancel_dropdown(dropdown);
+    }
+    reinterpret_cast<void (*)(void *, int)>(SEAM_GuiElement_setSelected)(dropdown, 0);
 }
 
 void video_options_ui_draw_popup(void *screen, int x, int y, unsigned flags) {
     if (graphics_active(screen) && (flags & UI_SCREEN_BOTTOM)) {
-        ui_dropdown_draw_popup(screen, hud_dropdown(), x, y);
         ui_dropdown_draw_popup(screen, gui_dropdown(), x, y);
     }
 }
 
 int video_options_ui_dispatch(void *screen, void *button) {
     return graphics_active(screen) &&
-           (button == hud_dropdown() || button == gui_dropdown() || ui_controls_dispatch(&switches, button));
+           (button == gui_dropdown() || ui_controls_dispatch(&switches, button));
+}
+
+/* scroll up until the whole open list is on the screen */
+static void reveal_popup(void *screen) {
+    void *dropdown = opened_dropdown();
+    reveal_pending = 0;
+    void *container = dropdown ? ui_grid_screen_container(screen) : nullptr;
+    void *pane = ui_scrolling_container_get_pane(container);
+    if (!pane) {
+        return;
+    }
+    constexpr int BOTTOM = 236;
+    const int below = static_cast<UiElementView *>(dropdown)->y +
+                      static_cast<UiDropdownView *>(dropdown)->popup_height - BOTTOM;
+    if (below > 0) {
+        ui_scrolling_pane_set_offset(pane, ui_scrolling_pane_get_offset(pane) - static_cast<float>(below));
+        ui_scrolling_container_relayout(screen, container);
+    }
 }
 
 int video_options_ui_update(void *screen) {
+    if (reveal_pending && graphics_active(screen)) {
+        reveal_popup(screen);
+    }
     if (screen != owner || !rebuild_pending) {
         return 0;
     }

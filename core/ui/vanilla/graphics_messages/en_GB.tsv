@@ -19,13 +19,10 @@ options.particles.reduced	Reduced
 options.numc3ds.skipLeaveWrites	Skip Unused Chunk Writes
 options.entityRenderDistance	Entity Render Distance
 options.unlimited	Unlimited
-options.numc3ds.hudLocation	HUD location
-options.numc3ds.hudTop	Top screen
-options.numc3ds.hudBottom	Bottom screen
+chat.numc3ds.tapToType	Tap to enter message
 options.numc3ds.keepLootTables	Keep Loot Tables
 options.numc3ds.chatSize	Chat Size
 options.numc3ds.chatSmall	Small
-options.numc3ds.chatMedium	Medium
 options.numc3ds.chatDefault	Default
 options.numc3ds.pngSkins	PNG Skins (after restart)
 options.numc3ds.guiLayout	GUI Layout
@@ -36,3 +33,7 @@ options.numc3ds.fastChunkDrawing	Fast Chunk Drawing
 options.numc3ds.droppedItems3d	3D Dropped Items
 options.numc3ds.leafFaceCulling	Leaf Face Culling
 options.numc3ds.fastWorldExit	Fast World Exit
+options.numc3ds.memoryGuard	Memory Guard
+options.numc3ds.autosave	Autosave
+options.numc3ds.autosaveMinutes	%s min
+options.framerateLimit	Max Framerate

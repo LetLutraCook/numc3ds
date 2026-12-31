@@ -982,6 +982,9 @@
 #define SEAM_ResourceLocation_ctor 0x0033C630u
 #define SEAM_ResourceLoader_loadTexture 0x006E5F38u
 #define SEAM_Texture3DS_load3DST 0x00249838u
+#define SEAM_TextureDescription_ctor 0x004FA760u          /* out, width, height, format, samples, flag */
+#define SEAM_TextureDescription_toStorage 0x004FFCD4u     /* out, description, usage */
+#define SEAM_TextureContainer_setImage 0x004FBD38u        /* container, storage description, pixels */
 #define SEAM_AppPlatform_singleton 0x0010FFD4u
 #define SEAM_GuiButton_ctor 0x005DB924u
 #define SEAM_GuiButton_buildBackground 0x005DB4B0u
@@ -1019,6 +1022,9 @@
 #define SEAM_MinecraftGame_soundEngineOffset 0xDC
 #define SEAM_MinecraftGame_pushScreen 0x00226054u
 #define SEAM_MinecraftGame_schedulePopScreen 0x001A82FCu
+#define SEAM_AutosaveTimer_restart 0x00111A10u
+#define SEAM_AutosaveTimer_startStage 0x0011A030u
+#define SEAM_AutosaveTimer_tick 0x002BE118u
 #define SEAM_ScreenStack_processPendingRequests 0x001A88D8u
 #define SEAM_MinecraftGame_screenStackOffset 0x6Cu   /* MinecraftGame+0x6C ScreenStack*, read by schedulePopScreen */
 #define SEAM_MinecraftGame_getClientInstance 0x0022BF04u
@@ -1048,15 +1054,19 @@
 #define SEAM_GuiComponent_drawCenteredAtString 0x0028B8F0u
 
 #define SEAM_InGamePlayScreen_setup 0x006787B8u
+#define SEAM_HudText_tick 0x0033EA4Cu
 #define SEAM_InGamePlayScreen_vtable 0x009D4718u
 #define SEAM_InGamePlayScreen_buttonPressed 0x00677044u
 #define SEAM_InGamePlayScreen_render 0x00678FD0u
 #define SEAM_InGamePlayScreen_renderTopHud 0x00676F34u
 #define SEAM_HudScreen_renderHealthCall 0x00676F6Cu
+#define SEAM_HudScreen_renderArmorCall 0x00676F80u
 #define SEAM_HudScreen_renderFoodCall 0x00676F94u
+#define SEAM_HudScreen_renderAirCall 0x00676FA8u
 #define SEAM_HudScreen_renderExperienceCall 0x00676FBCu
-#define SEAM_HudHealth_drawQuadsCall 0x00674764u
-#define SEAM_HudFood_drawQuadsCall 0x006753F0u
+#define SEAM_HudScreen_renderMountHealthCall 0x00676FD0u
+#define SEAM_HudScreen_renderMountJumpCall 0x00676FE4u
+#define SEAM_GuiData_selectTouchedHotbarSlot 0x0062CFC4u
 #define SEAM_HudComponent_drawQuads 0x0028B9FCu
 #define SEAM_Player_getExperienceLevel 0x00726998u
 #define SEAM_InGamePlayScreen_allowsHotbarInput 0x0073D354u
@@ -2266,6 +2276,8 @@
 #define SEAM_LevelRendererCamera_splashDensityResume 0x003C8B80u
 #define SEAM_Options_getFancySkies 0x0072D78Cu
 #define SEAM_LevelRendererCamera_weatherParticleCall 0x003C8FB0u
+#define SEAM_LevelRendererCamera_renderSky 0x003C8FD4u /* (camera, yaw, partial tick) */
+#define SEAM_LevelRendererCamera_renderSkyCall 0x003C4BD4u
 #define SEAM_Level_addParticle 0x005C55F4u
 #define SEAM_MaterialSampler_createCall 0x004F98B0u
 #define SEAM_GdTextureStage_createSamplerState 0x004B1924u
@@ -2603,6 +2615,7 @@
 #define SEAM_InGamePlayScreen_mapTexturePrefix 0x00677684u
 #define SEAM_InGamePlayScreen_openCommandBlock 0x0019678Cu
 #define SEAM_InGamePlayScreen_renderBottomScreen 0x006762BCu
+#define SEAM_InGamePlayScreen_groundColor 0x00B16C38u
 #define SEAM_InGamePlayScreen_updateMapData 0x00675488u
 #define SEAM_InGamePlayScreen_renderHeldMaps 0x00677D3Cu
 #define SEAM_HudScreen_destructor 0x00679340u

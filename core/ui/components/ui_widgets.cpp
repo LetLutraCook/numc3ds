@@ -235,7 +235,9 @@ void *ui_create_grid_button_extended(void *screen, int id, int x, int y, int wid
     return object;
 }
 
-void *ui_create_hud_button(void *screen, int id, int x, int y, int width, int height, int visible, int chat_icon) {
+void *ui_create_hud_button(void *screen, int id, int x, int y, int width, int height, int visible,
+                           UiHudIcon icon) {
+    const bool chat_icon = icon == UI_HUD_ICON_CHAT;
     UiShared shared = {nullptr, nullptr};
     u8 type = static_cast<u8>(id);
     u32 icon_resource[5];
@@ -261,11 +263,15 @@ void *ui_create_hud_button(void *screen, int id, int x, int y, int width, int he
     if (chat_icon) {
         icon_normal.x = icon_pressed.x = 0x60;
         icon_normal.y = icon_pressed.y = 0xE0;
+    } else if (icon == UI_HUD_ICON_MAP) {
+        icon_normal = icon_pressed = {0, 0, 0x10, 0x10};
     }
     /* theme the chat button background and load the mod's chat icon from its packaged vanilla sheet */
     (reinterpret_cast<ResourceLocationCtor>(SEAM_ResourceLocation_ctor))(
         icon_resource,
-        chat_icon ? "resourcepacks/vanilla/client/textures/gui/spritesheet.png" : "textures/gui/spritesheet",
+        chat_icon                 ? "resourcepacks/vanilla/client/textures/gui/spritesheet.png"
+        : icon == UI_HUD_ICON_MAP ? "textures/items/map_filled"
+                                  : "textures/gui/spritesheet",
         chat_icon ? 1 : 0);
 
     (reinterpret_cast<HudButtonSkin>(SEAM_HudButtonSkin))(shared.object, icon_resource, background_resource,
@@ -275,7 +281,7 @@ void *ui_create_hud_button(void *screen, int id, int x, int y, int width, int he
     if (chat_icon) {
         *reinterpret_cast<int *>(static_cast<u8 *>(shared.object) + SEAM_HudButtonSkin_iconOffsetX) += 2;
         *reinterpret_cast<int *>(static_cast<u8 *>(shared.object) + SEAM_HudButtonSkin_iconOffsetY) -= 2;
-    } else {
+    } else if (icon == UI_HUD_ICON_PAUSE) {
         *reinterpret_cast<int *>(static_cast<u8 *>(shared.object) + SEAM_HudButtonSkin_iconOffsetX) -= 1;
     }
 
@@ -286,6 +292,22 @@ void *ui_create_hud_button(void *screen, int id, int x, int y, int width, int he
     ui_shared_release(&shared);
 
     return object;
+}
+
+void ui_hud_button_set_bounds(void *button, int x, int y, int width, int height) {
+    if (!button) {
+        return;
+    }
+    UiButtonView *view = static_cast<UiButtonView *>(button);
+    *reinterpret_cast<int *>(static_cast<u8 *>(button) + SEAM_HudButtonSkin_iconOffsetX) +=
+        (width - view->element.width) / 2;
+    *reinterpret_cast<int *>(static_cast<u8 *>(button) + SEAM_HudButtonSkin_iconOffsetY) +=
+        (height - view->element.height) / 2;
+    view->element.x = x;
+    view->element.y = y;
+    view->element.width = width;
+    view->element.height = height;
+    prepare_button_background(view);
 }
 
 void ui_button_draw_native(void *screen, void *button, int touch_x, int touch_y) {

@@ -1,6 +1,7 @@
 #include "global_resources_recovery.h"
 #include "pack_resource_merge.h"
 #include "pack_extension_textures.h"
+#include "pack_image_texture.h"
 #include "pack_extension_language.h"
 #include "pack_binary_resource.h"
 #include "../external_loader.h"
@@ -10,6 +11,7 @@
 #include "world_pack_service.h"
 #include "pack_dependency_lookup.h"
 #include "pack_repository_order.h"
+#include "pack_loose_textures.h"
 #include "server_pack_resources.h"
 #include "server_pack_texture.h"
 #include "resource_read_cache.h"
@@ -162,8 +164,13 @@ static void on_get_file(void *output, void *pack, void *resource) {
         if (found) {
             u32 length = text_len(filename);
             if (length >= 5 && streq(filename + length - 5, ".3dst")) {
-                /* the native texture loader changes .png to .3dst before opening */
-                cp(filename + length - 5, ".png", 5);
+                /* the native texture loader changes .png to .3dst before opening, and opens SD paths only */
+                char copy[WT_FS_MAX_PATH];
+                if (pack_loose_texture_name(relative) && pack_loose_texture_copy(filename, copy, sizeof(copy))) {
+                    wt_fs_copy_text(filename, sizeof(filename), copy);
+                } else {
+                    cp(filename + length - 5, ".png", 5);
+                }
             }
         }
         reinterpret_cast<StrCtorFn>(SEAM_StrCtor)(output, found ? filename : "", &scratch);
@@ -295,6 +302,9 @@ int resource_pack_install_hooks() {
     }
     if (!result) {
         result = pack_extension_textures_install();
+    }
+    if (!result) {
+        result = pack_image_texture_install();
     }
     if (!result) {
         result = pack_extension_language_install();

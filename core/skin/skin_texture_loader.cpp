@@ -1,5 +1,6 @@
 #include "skin_texture_loader.h"
 #include "skin_types.h"
+#include "../resourcepack/pack_loose_textures.h"
 #include "../util/string_util.h"
 #include "../../state.h"
 #include "../../seams.h"
@@ -25,21 +26,29 @@ static int path_has_prefix(const char *path, const char *prefix) {
     return path[i] == '/' || path[i] == '\0';
 }
 
+static u32 load_from_sd(const char *path, void *texture_data) {
+    void *platform = reinterpret_cast<AppPlatformSingletonFn>(SEAM_AppPlatform_singleton)();
+    if (!platform) {
+        return 0;
+    }
+    u32 path_obj = 0;
+    u32 scratch = 0;
+    reinterpret_cast<StrCtorFn>(SEAM_StrCtor)(&path_obj, path, &scratch);
+    u32 result = reinterpret_cast<Texture3DSLoadFn>(SEAM_Texture3DS_load3DST)(platform, &path_obj, texture_data);
+    reinterpret_cast<StrDtorFn>(SEAM_StrDtor)(&path_obj);
+    return result;
+}
+
 static u32 on_resource_loader_load_texture(void *loader, void *location, void *texture_data) {
     const char *path = location ? *static_cast<const char **>(location) : nullptr;
     if (path_has_prefix(path, NUMC3DS_SKINS_DIR) || path_has_prefix(path, NUMC3DS_SKIN_PACKS_DIR)) {
-        void *platform = reinterpret_cast<AppPlatformSingletonFn>(SEAM_AppPlatform_singleton)();
-        if (platform) {
-            u32 path_obj = 0;
-            u32 scratch = 0;
-            reinterpret_cast<StrCtorFn>(SEAM_StrCtor)(&path_obj, path, &scratch);
-            u32 result =
-                reinterpret_cast<Texture3DSLoadFn>(SEAM_Texture3DS_load3DST)(platform, &path_obj, texture_data);
-            reinterpret_cast<StrDtorFn>(SEAM_StrDtor)(&path_obj);
-            return result;
-        }
-        return 0;
+        return load_from_sd(path, texture_data);
     }
+    /* textures the game opens without its texture group, a server pack's too */
+    if (pack_loose_texture_load(location, texture_data)) {
+        return 1;
+    }
+    pack_loose_texture_seen(location, 0);
     return (reinterpret_cast<ResourceLoaderLoadTextureFn>(s_load_texture_hook.trampoline))(loader, location,
                                                                                            texture_data);
 }
