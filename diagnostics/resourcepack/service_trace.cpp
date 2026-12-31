@@ -148,10 +148,11 @@ void diagnostic_held_item_refresh(const char *event, u32 id) {
     }
 }
 
-void diagnostic_pack_loose_textures_changed(u32 seen, u32 dropped) {
+void diagnostic_pack_loose_textures_changed(u32 seen, u32 dropped, u32 ms) {
     if (net_log_open(NET_LOG_INFO, "resource_pack", "loose_textures_changed")) {
         net_log_dec("seen", seen);
         net_log_dec("dropped", dropped);
+        net_log_dec("ms", ms);
         net_log_close();
     }
 }

@@ -127,27 +127,29 @@ static void release(Locale *locale) {
     s->host.heap_free(locale);
 }
 
+/* the player's language, or English for a name that couldn't be one of a file */
+static const char *language_name(void *manager) {
+    const char *selected;
+    u32 length;
+    if (!native_string_view(&resource_pack_manager_view(manager)->language, &selected, &length) || !length ||
+        length >= 32) {
+        return "en_US";
+    }
+    for (u32 i = 0; i < length; i++) {
+        if (!((selected[i] >= 'a' && selected[i] <= 'z') || (selected[i] >= 'A' && selected[i] <= 'Z') ||
+              selected[i] == '_')) {
+            return "en_US";
+        }
+    }
+    return selected;
+}
+
 static const char *extension_lookup(u32 hash) {
     void *manager = pack_extensions_manager();
     if (!manager) {
         return nullptr;
     }
-    const char *name = "en_US";
-    const char *selected;
-    u32 length;
-    if (native_string_view(&resource_pack_manager_view(manager)->language, &selected, &length) && length &&
-        length < 32) {
-        u32 i;
-        for (i = 0; i < length; i++) {
-            if (!((selected[i] >= 'a' && selected[i] <= 'z') || (selected[i] >= 'A' && selected[i] <= 'Z') ||
-                  selected[i] == '_')) {
-                break;
-            }
-        }
-        if (i == length) {
-            name = selected;
-        }
-    }
+    const char *name = language_name(manager);
     while (std::atomic_flag_test_and_set_explicit(&lock, std::memory_order_acquire)) {
         pack_work_sleep();
     }
@@ -198,7 +200,113 @@ static const char *extension_lookup(u32 hash) {
     return result;
 }
 
+/* what the packs of the server being played on call things. It comes before the game's own names, as their textures do.
+   Kept until the process exits: a name may still be being read when the server is left, and the next visit, or a switch
+   back to a language used before, finds it here */
+struct ServerNames {
+    ServerNames *next;
+    Locale *locale;
+    u32 count;
+    const Translation *sorted[];
+};
+constinit static ServerNames *server_names{};
+constinit static std::atomic<const ServerNames *> server_current{};
+constinit static u32 server_bytes{};
+
+static const char *server_lookup(u32 hash) {
+    const ServerNames *names = server_current.load(std::memory_order_acquire);
+    if (!names) {
+        return nullptr;
+    }
+    u32 low = 0, high = names->count;
+    while (low < high) {
+        const u32 middle = (low + high) / 2;
+        const Translation *entry = names->sorted[middle];
+        if (entry->hash == hash) {
+            return entry->value;
+        }
+        if (entry->hash < hash) {
+            low = middle + 1;
+        } else {
+            high = middle;
+        }
+    }
+    return nullptr;
+}
+
+static int same_names(const ServerNames *left, const ServerNames *right) {
+    if (left->count != right->count) {
+        return 0;
+    }
+    for (u32 i = 0; i < left->count; i++) {
+        if (left->sorted[i]->hash != right->sorted[i]->hash ||
+            !streq(left->sorted[i]->value, right->sorted[i]->value)) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static ServerNames *read_server_names(const char *language) {
+    Locale *locale = static_cast<Locale *>(s->host.heap_alloc(sizeof(*locale)));
+    if (!locale) {
+        return nullptr;
+    }
+    zero(locale, sizeof(*locale));
+    int valid = 1;
+    u32 position = 0;
+    while (void *pack = valid ? server_pack_resources_in_use(&position) : nullptr) {
+        valid = add_file(locale, pack, language);
+        if (valid && !streq(language, "en_US")) {
+            valid = add_file(locale, pack, "en_US");
+        }
+    }
+    ServerNames *names = nullptr;
+    const u32 size = sizeof(*names) + locale->count * sizeof(names->sorted[0]);
+    if (valid && locale->count && locale->bytes + size <= LANGUAGE_BYTES - server_bytes) {
+        names = static_cast<ServerNames *>(s->host.heap_alloc(size));
+    }
+    if (!names) {
+        release(locale);
+        return nullptr;
+    }
+    names->next = nullptr;
+    names->locale = locale;
+    names->count = 0;
+    for (const Translation *entry = locale->entries; entry; entry = entry->next) {
+        u32 at = names->count++;
+        for (; at && names->sorted[at - 1]->hash > entry->hash; at--) {
+            names->sorted[at] = names->sorted[at - 1];
+        }
+        names->sorted[at] = entry;
+    }
+    return names;
+}
+
+void pack_server_language_changed(void *manager) {
+    ServerNames *names = read_server_names(manager ? language_name(manager) : "en_US");
+    if (names) {
+        ServerNames *known = server_names;
+        while (known && !same_names(known, names)) {
+            known = known->next;
+        }
+        if (known) {
+            release(names->locale);
+            s->host.heap_free(names);
+            names = known;
+        } else {
+            names->next = server_names;
+            server_names = names;
+            server_bytes += names->locale->bytes + sizeof(*names) + names->count * sizeof(names->sorted[0]);
+        }
+    }
+    server_current.store(names, std::memory_order_release);
+}
+
 static const char *lookup(void *table, u32 hash) {
+    if (const char *name = server_lookup(hash)) {
+        return name;
+    }
     const char *result = reinterpret_cast<const char *(*)(void *, u32)>(SEAM_LanguageTable_lookupHash)(table, hash);
     return result ? result : extension_lookup(hash);
 }

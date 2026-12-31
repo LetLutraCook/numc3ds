@@ -1,6 +1,7 @@
 #include <atomic>
 #include "pack_loose_textures.h"
 #include "../../diagnostics/network_debug.h"
+#include "../../diagnostics/timing.h"
 #include "../../diagnostics/resourcepack/service_trace.h"
 #include "conversion/pack_asset_reader.h"
 #include "conversion/pack_texture.h"
@@ -8,6 +9,7 @@
 #include "../resource_lifecycle.h"
 #include "game_views.h"
 #include "native_string.h"
+#include "resource_pack_discovery.h"
 #include "resource_pack_manager_view.h"
 #include "server_pack_resources.h"
 #include "world_pack_selection.h"
@@ -29,10 +31,11 @@ enum { SEEN_LIMIT = 1024, LOCATION_WORDS = 5, LOCATION_TYPES = 7, ANY_TYPE = 0xF
    the game, long before a server offers its pack. Names are kept, entries are only added */
 struct Seen {
     char *name;
+    u32 from_pack; /* the image that is loaded now is a pack's: which file, 0 for none */
     u8 type;
-    u8 from_pack; /* the image that is loaded now is a pack's */
     u8 provided;  /* a pack in use has it */
     u8 attempts;  /* by the audit */
+    u8 fresh;     /* loaded where we saw it, since the game last reloaded its textures */
 };
 constinit static Seen seen[SEEN_LIMIT]{};
 constinit static u32 seen_count{};
@@ -44,10 +47,6 @@ static int is_loose(const char *name) {
     return text_starts_with(name, "textures/") && !text_starts_with(name, "textures/gui/") &&
            !text_starts_with(name, "textures/ui/") && !text_starts_with(name, "textures/colormap/") &&
            wt_fs_validate_relative(name);
-}
-
-int pack_loose_texture_name(const char *resource) {
-    return resource && is_loose(resource);
 }
 
 static int has_extension(const char *name, u32 length) {
@@ -83,13 +82,13 @@ static Seen *note(const char *name) {
             return nullptr;
         }
         cp(copy, name, bytes);
-        seen[i] = {copy, ANY_TYPE, 0, 0, 0};
+        seen[i] = {copy, 0, ANY_TYPE, 0, 0, 0};
         seen_count = i + 1;
     }
     return &seen[i];
 }
 
-void pack_loose_texture_seen(const void *location, int from_pack) {
+void pack_loose_texture_seen(const void *location, u32 from_pack) {
     const char *name = location ? *static_cast<const char *const *>(location) : nullptr;
     if (!name || !s || !is_loose(name) || seen_busy.test_and_set(std::memory_order_acquire)) {
         return;
@@ -98,7 +97,8 @@ void pack_loose_texture_seen(const void *location, int from_pack) {
         if (entry->type == ANY_TYPE) {
             entry->type = location_type(static_cast<const u32 *>(location), name);
         }
-        entry->from_pack = from_pack != 0;
+        entry->from_pack = from_pack;
+        entry->fresh = 1;
     }
     seen_busy.clear(std::memory_order_release);
 }
@@ -168,6 +168,20 @@ static int loose_file(const char *source) {
     return end >= 6 && streq(source + end - 5, ".3dst");
 }
 
+/* whether one of the game's own packs above that place in the stacks has the file */
+static int native_above(const ResourcePackManagerView *view, u32 category, u32 position, const char *name) {
+    for (u32 at = 0; at <= category; at++) {
+        const WorldPackStackEntry *entries;
+        const u32 count = world_pack_stack_entries(view->stacks[at], &entries);
+        for (u32 i = 0; i < count && (at < category || i < position); i++) {
+            if (!server_pack_resources_contains(entries[i].pack) && native_has(entries[i].pack, name)) {
+                return 1;
+            }
+        }
+    }
+    return 0;
+}
+
 /* the file a downloaded or added pack has for a texture. The server's packs come first, whatever else is installed; an added
    one yields to a pack of the game's own above it */
 static int find_in_packs(const char *resource, char *source, u32 capacity) {
@@ -193,27 +207,23 @@ static int find_in_packs(const char *resource, char *source, u32 capacity) {
     if (!manager) {
         return 0;
     }
+    /* asking a native pack opens files, and a change of packs asks for every texture there is while the game stands still:
+       first whether an added pack has it at all, which is known, and only then the packs above that one */
+    const ResourcePackManagerView *view = resource_pack_manager_view(manager);
     for (u32 category = 0; category < RESOURCE_PACK_STACK_VANILLA; category++) {
         const WorldPackStackEntry *entries;
-        const u32 count = world_pack_stack_entries(resource_pack_manager_view(manager)->stacks[category], &entries);
+        const u32 count = world_pack_stack_entries(view->stacks[category], &entries);
         for (u32 i = 0; i < count; i++) {
-            void *pack = entries[i].pack;
-            if (!server_pack_resources_contains(pack)) {
-                /* one of the game's own packs is above: its texture, the native way */
-                if (native_has(pack, name)) {
-                    return 0;
-                }
-                continue;
-            }
-            if (server_pack_resources_path(pack, name, source, capacity)) {
-                return loose_file(source);
+            if (server_pack_resources_contains(entries[i].pack) &&
+                server_pack_resources_path(entries[i].pack, name, source, capacity)) {
+                return loose_file(source) && !native_above(view, category, i, name);
             }
         }
     }
     return 0;
 }
 
-int pack_loose_texture_copy(const char *source, char *path, u32 capacity) {
+static int copy_for_native(const char *source, char *path, u32 capacity) {
     const u32 end = source && path ? text_len(source) : 0;
     if (end < 6 || !streq(source + end - 5, ".3dst")) {
         return 0;
@@ -239,7 +249,7 @@ static int holds_image(const void *container) {
 static int load_natively(const char *source, void *container) {
     char path[WT_FS_MAX_PATH];
     void *platform = reinterpret_cast<void *(*)()>(SEAM_AppPlatform_singleton)();
-    if (!platform || !pack_loose_texture_copy(source, path, sizeof(path))) {
+    if (!platform || !copy_for_native(source, path, sizeof(path))) {
         return 0;
     }
     u32 text = 0, scratch = 0;
@@ -273,13 +283,14 @@ int pack_loose_texture_load(const void *location, void *container) {
         return 0;
     }
     int way = 0;
-    if (load_natively(source, container)) {
-        way = 1;
-    } else if (load_ourselves(source, container)) {
+    /* our own first: it only reads the pack. The game's loader needs a copy on the SD card */
+    if (load_ourselves(source, container)) {
         way = 2;
+    } else if (load_natively(source, container)) {
+        way = 1;
     }
     if (way) {
-        pack_loose_texture_seen(location, 1);
+        pack_loose_texture_seen(location, resource_pack_joaat_hash(source) | 1u);
     }
     DIAGNOSTIC_IF_ENABLED(NET_LOG_INFO, diagnostic_pack_loose_texture_loaded(resource, source, way));
     return way;
@@ -339,7 +350,14 @@ static void note_pack_files(void *pack) {
     }
 }
 
+void pack_loose_textures_reloading() {
+    for (u32 i = 0; i < seen_count; i++) {
+        seen[i].fresh = 0;
+    }
+}
+
 void pack_loose_textures_changed(void *game) {
+    const u32 started = diagnostic_clock_milliseconds();
     void *group = game ? static_cast<MinecraftGameView *>(game)->textures : nullptr;
     if (!group) {
         return;
@@ -351,7 +369,8 @@ void pack_loose_textures_changed(void *game) {
         }
         seen_busy.clear(std::memory_order_release);
     }
-    u32 dropped = 0;
+    u32 dropped = 0, position = 0;
+    const bool serving = server_pack_resources_in_use(&position) != nullptr;
     for (u32 i = 0; i < seen_count; i++) {
         char source[WT_FS_MAX_PATH];
         Seen *texture = &seen[i];
@@ -360,13 +379,17 @@ void pack_loose_textures_changed(void *game) {
         if (!texture->provided && !texture->from_pack) {
             continue;
         }
+        /* a server's pack is kept by its contents: that same file is loaded already */
+        if (serving && texture->fresh && texture->provided && texture->from_pack == (resource_pack_joaat_hash(source) | 1u)) {
+            continue;
+        }
         texture->from_pack = 0;
         if (void *entry = loaded_entry(group, texture)) {
             drop_image(entry, texture->name);
             dropped++;
         }
     }
-    DIAGNOSTIC_IF_ENABLED(NET_LOG_INFO, diagnostic_pack_loose_textures_changed(seen_count, dropped));
+    DIAGNOSTIC_IF_ENABLED(NET_LOG_INFO, diagnostic_pack_loose_textures_changed(seen_count, dropped, diagnostic_clock_milliseconds() - started));
 }
 
 void pack_loose_textures_audit(void *game) {

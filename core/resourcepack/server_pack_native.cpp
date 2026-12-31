@@ -2,6 +2,7 @@
 #include "server_pack_native.h"
 #include "server_pack_resources.h"
 #include "pack_loose_textures.h"
+#include "pack_extension_language.h"
 #include "../render/held_item_refresh.h"
 #include "world_pack_service.h"
 #include "pack_catalogue.h"
@@ -301,6 +302,7 @@ int server_pack_native_apply(ServerPackNative *native, const void *packet) {
         for (u32 index = 0; index < native->count; index++) {
             server_pack_resources_use(native->packs[index].pack, 1);
         }
+        pack_server_language_changed(manager);
         reinterpret_cast<void (*)()>(SEAM_nngxWaitCmdlistDone)();
         pack_loose_textures_changed(native->game);
         held_item_refresh();
@@ -350,6 +352,7 @@ void server_pack_native_close(ServerPackNative *native) {
     for (u32 index = 0; index < native->count; index++) {
         server_pack_resources_use(native->packs[index].pack, 0);
     }
+    pack_server_language_changed(nullptr);
     if (native->activated) {
         void *manager = reinterpret_cast<void *(*)(void *)>(SEAM_MinecraftGame_getResourcePackManager)(native->game);
         resource_pack_manager_reset_group(manager, RESOURCE_PACK_GROUP_WORLD, 0);
