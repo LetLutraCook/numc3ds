@@ -6,9 +6,9 @@
 
 enum {
     OLD_CLUSTER_BUDGET = 64 * 1024,
-    NEW_CLUSTER_BUDGET = 256 * 1024,
+    NEW_CLUSTER_BUDGET = 640 * 1024,
     OLD_FINE_BUDGET = 16 * 1024,
-    NEW_FINE_BUDGET = 128 * 1024
+    NEW_FINE_BUDGET = 512 * 1024
 };
 
 struct ClusterAllocation {
