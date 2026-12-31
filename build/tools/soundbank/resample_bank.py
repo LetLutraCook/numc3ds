@@ -3,7 +3,7 @@
 
 usage: resample_bank.py IN.bin OUT.bin DSP_TOOL [TARGET=22050]   (needs ffmpeg with soxr and numpy)
 """
-import sys, struct, subprocess, os, tempfile
+import sys, struct, subprocess, os, tempfile, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from fsb import *
 BANK, OUT, DSP = sys.argv[1], sys.argv[2], os.path.abspath(sys.argv[3])
@@ -11,6 +11,20 @@ TARGET = int(sys.argv[4]) if len(sys.argv) > 4 else 22050
 T = tempfile.mkdtemp(prefix='soundbank')
 d = open(BANK, 'rb').read(); ents, base = parse_bank(d)
 def run(*a): subprocess.run([DSP if x == './dsp' else x for x in a], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+def resample(rate, samples, out):
+    p=subprocess.Popen(['ffmpeg','-nostdin','-y','-f','s16le','-ar',str(rate),'-ac','1','-i',T+'/p.pcm','-af','aresample=resampler=soxr:precision=28','-ar',str(TARGET),'-f','s16le',out],
+                       stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    # on Windows ffmpeg can hang while exiting, after the output is written, and can't be killed then
+    end=time.monotonic()+60
+    while True:
+        try:
+            if p.wait(timeout=5): raise subprocess.CalledProcessError(p.returncode, 'ffmpeg')
+            return
+        except subprocess.TimeoutExpired:
+            size=os.path.getsize(out) if os.path.exists(out) else 0
+            if abs(size//2-samples*TARGET/rate)<=2:
+                print('ffmpeg did not exit, its output is complete'); return
+            if time.monotonic()>end: p.kill(); sys.exit('ffmpeg stopped responding')
 def pad32(b): return b+b'\0'*((-len(b))%32)
 stats=dict(conv=0,keep=0,saved=0)
 newblobs={}
@@ -25,10 +39,10 @@ for idx,(h,o,sz) in enumerate(ents):
         run('./dsp','dec',T+'/a.bin',T+'/c.bin',str(i['samples']),T+'/p.pcm')
     else:
         open(T+'/p.pcm','wb').write(i['data'][:i['samples']*2])
-    run('ffmpeg','-y','-f','s16le','-ar',str(i['rate']),'-ac','1','-i',T+'/p.pcm','-af','aresample=resampler=soxr:precision=28','-ar',str(TARGET),'-f','s16le',T+'/r.pcm')
-    pcm=open(T+'/r.pcm','rb').read(); n=len(pcm)//2
+    R=T+'/r%d.pcm'%idx; resample(i['rate'],i['samples'],R)
+    pcm=open(R,'rb').read(); n=len(pcm)//2
     if n<1: newblobs[idx]=b; stats['keep']+=1; continue
-    run('./dsp','enc',T+'/r.pcm',T+'/e.bin',T+'/ec.bin',T+'/ps.bin')
+    run('./dsp','enc',R,T+'/e.bin',T+'/ec.bin',T+'/ps.bin')
     adp=open(T+'/e.bin','rb').read(); cf=open(T+'/ec.bin','rb').read(); ps=open(T+'/ps.bin','rb').read()[0]
     ratio=n/i['samples']; chunks=[]; havefreq=False; loopstart=0
     for ty,c in i['chunks']:

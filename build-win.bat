@@ -5,6 +5,7 @@ rem   build-win.bat native     just native.bin      (any make target / VAR=value
 rem The Makefile can't handle spaces in its own path, so it runs through the junction C:\dev\numc3ds -> this folder.
 rem If C:\dev\base.code exists (the decrypted game update), every static patch is checked against it.
 setlocal
+if not exist C:\dev mkdir C:\dev
 if not exist C:\dev\numc3ds mklink /J C:\dev\numc3ds "%~dp0." >nul
 set BASE=
 if exist C:\dev\base.code set BASE=BASE_CODE=/c/dev/base.code

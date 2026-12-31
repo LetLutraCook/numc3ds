@@ -31,8 +31,8 @@ PERF_DIAGNOSTICS ?= 0
 # <root>download/<tag>/<sha256>.bin) and the uncompressed P-384 public key (hex) that manifests must be signed with.
 # To build for your own channel, set both in update.local.mk (not committed); build/tools/make_update.py makes the key.
 -include update.local.mk
-UPDATE_RELEASE_ROOT ?= https://github.com/ItsPoofy/NuMC3DS-Releases/releases/
-UPDATE_PUBLIC_KEY   ?= 04af98461f3157253d950f7b55b8e705f0de1b25816bd160352de47a756d08d24ecdd840cb80794a051dac5bb743c7728425ff85cbbba98528ee94456d94a5992efef8545954c2f7da59ca2c90ed7be83aa15465638a490cdef4fa4f5c64c1ce30
+UPDATE_RELEASE_ROOT ?= https://github.com/wyndchyme/numc3ds/releases/
+UPDATE_PUBLIC_KEY   ?= 0462e6afeeeb94c3eef85eec8788e8ce298fb25843047b17ea73e973d51afe51aefb1455b35db3a298e74f4f849273f2347ad1fdc87c4d02681bb345f51d282eb90e45192270492f6cd385654eb84131222ebfffc76d6f8fd344c534e1e64a48c3
 
 B    := build
 OBJ  := $(B)/obj
