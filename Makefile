@@ -33,6 +33,8 @@ PERF_DIAGNOSTICS ?= 0
 -include update.local.mk
 UPDATE_RELEASE_ROOT ?= https://github.com/wyndchyme/numc3ds/releases/
 UPDATE_PUBLIC_KEY   ?= 0462e6afeeeb94c3eef85eec8788e8ce298fb25843047b17ea73e973d51afe51aefb1455b35db3a298e74f4f849273f2347ad1fdc87c4d02681bb345f51d282eb90e45192270492f6cd385654eb84131222ebfffc76d6f8fd344c534e1e64a48c3
+# services/invites, the address that wrangler prints when it is deployed (no slash at the end)
+INVITE_SERVICE_URL  ?= https://numc3ds-invites.monosodiumvr.workers.dev
 
 B    := build
 OBJ  := $(B)/obj
@@ -72,7 +74,7 @@ $(OBJ)/core/shared/runtime/libc_memory.cpp.o: CORE_CXXFLAGS += -fno-builtin -fno
 $(OBJ)/core/core/opt/levelgen/noise_fast.cpp.o: CORE_CXXFLAGS += -O2
 
 GENERATED := $(GEN)/numc3ds_perf_diagnostics.h $(GEN)/numc3ds_build.h $(GEN)/numc3ds_update_channel.h \
-             $(GEN)/numc3ds_resource_content.h $(GEN)/builtin_pack_sizes.h
+             $(GEN)/numc3ds_invite_service.h $(GEN)/numc3ds_resource_content.h $(GEN)/builtin_pack_sizes.h
 
 $(OBJ)/core/%.cpp.o: %.cpp | $(GENERATED)
 	@mkdir -p $(@D)
@@ -128,6 +130,9 @@ $(GEN)/numc3ds_build.h: FORCE
 
 $(GEN)/numc3ds_update_channel.h: FORCE
 	$(call write_if_changed,'#pragma once\n#define NUMC3DS_UPDATE_RELEASE_ROOT "$(UPDATE_RELEASE_ROOT)"\n#define NUMC3DS_UPDATE_PUBLIC_KEY "$(UPDATE_PUBLIC_KEY)"\n')
+
+$(GEN)/numc3ds_invite_service.h: FORCE
+	$(call write_if_changed,'#pragma once\n#define NUMC3DS_INVITE_SERVICE_URL "$(INVITE_SERVICE_URL)"\n')
 
 $(GEN)/numc3ds_resource_content.h: $(B)/recovered/resource_content.h
 	@mkdir -p $(@D) && cp $< $@

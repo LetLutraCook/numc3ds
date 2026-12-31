@@ -3,10 +3,7 @@
 #include "../discovery/server_address.h"
 #include "../platform/soc_udp_backend.h"
 #include "../../util/native_json.h"
-
-#ifndef NUMC3DS_INVITE_SERVICE_URL
-#define NUMC3DS_INVITE_SERVICE_URL "https://numc3ds-invites.numc3ds-cdf7381b.workers.dev"
-#endif
+#include "numc3ds_invite_service.h"
 
 struct ControlBuffer {
     u32 body[1024];

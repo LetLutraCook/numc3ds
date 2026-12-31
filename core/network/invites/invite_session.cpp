@@ -194,8 +194,10 @@ static void consume_reply(int result, const InviteControlReply *reply, u32 now) 
     InviteControlOperation operation = session.operation;
     session.control_failed = result < 0;
     if (result < 0) {
-        if (reply->http_status == 404 || reply->http_status == 410) {
+        if (reply->http_status == 410) {
             fail(INVITE_ERROR_EXPIRED);
+        } else if (reply->http_status == 404) {
+            fail(INVITE_ERROR_SERVICE);
         } else if (reply->http_status == 409) {
             fail(INVITE_ERROR_FULL);
         } else if (reply->http_status == 401 || reply->http_status == 403) {
