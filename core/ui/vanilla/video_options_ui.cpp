@@ -18,6 +18,7 @@
 constexpr int VIDEO_PNG_SKINS_ID = 2425;
 constexpr int VIDEO_MEMORY_GUARD_ID = 2428;
 
+enum { VIDEO_SOLID_LEAVES_ID = 2440 };
 enum { VIDEO_LEAVES_ID = 2400, VIDEO_LEAF_FACES_ID, VIDEO_ADVANCED_ID, VIDEO_LIGHTING_ID, VIDEO_FOG_ID = 2405, VIDEO_GUI_ID, VIDEO_DRAWING_ID, VIDEO_WORLD_EXIT_ID };
 
 constexpr int VIDEO_STRUCTURES_ID = 2420;
@@ -193,6 +194,9 @@ static void pressed(void *screen, void *button) {
         case VIDEO_LEAF_FACES_ID:
             video_settings_set(VIDEO_LEAF_FACE_CULLING, enabled);
             break;
+        case VIDEO_SOLID_LEAVES_ID:
+            video_settings_set(VIDEO_SOLID_FAR_LEAVES, enabled);
+            break;
         case VIDEO_MOBS_ID:
             video_settings_set(VIDEO_FAST_MOB_SETUP, enabled);
             break;
@@ -256,6 +260,12 @@ static const UiControlSpec switch_specs[] = {
      .kind = UI_CTRL_SWITCH,
      .label_key = "options.numc3ds.leafFaceCulling",
      .label_text = "Leaf Face Culling",
+     .visible = 1,
+     .on_press = pressed},
+    {.id = VIDEO_SOLID_LEAVES_ID,
+     .kind = UI_CTRL_SWITCH,
+     .label_key = "options.numc3ds.solidFarLeaves",
+     .label_text = "Solid Far Leaves",
      .visible = 1,
      .on_press = pressed},
     {.id = VIDEO_MOBS_ID,
@@ -443,6 +453,8 @@ static int append_rows(void *screen) {
                                    video_settings_get(VIDEO_3D_DROPPED_ITEMS), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_LEAF_FACES_ID,
                                    video_settings_get(VIDEO_LEAF_FACE_CULLING), nullptr) ||
+        !options_append_switch_row(screen, &switches, rows, VIDEO_SOLID_LEAVES_ID,
+                                   video_settings_get(VIDEO_SOLID_FAR_LEAVES), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_MOBS_ID,
                                    video_settings_get(VIDEO_FAST_MOB_SETUP), nullptr) ||
         !options_append_switch_row(screen, &switches, rows, VIDEO_FOG_ID, fog_control_enabled(), nullptr) ||

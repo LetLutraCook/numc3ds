@@ -22,8 +22,6 @@ enum {
     ANY_SIDE = 6,
     MAX_RANGE = 0x7FFFFFFF,
     MAX_CULL_GAP_INDICES = 16 * 6,
-    CULLING_REGISTER = 0x40,
-    CULLING_COMMAND = 0x000F0040,
     ALL_FINE_VISIBLE = (1u << TERRAIN_FINE_PER_CLUSTER) - 1,
 };
 
@@ -73,36 +71,75 @@ static void native_emit(void *chunk, int layer, int fog, void *material, void *t
     reinterpret_cast<EmitFaces>(emit_hook.trampoline)(chunk, layer, fog, material, texture, second_texture);
 }
 
-/* The two-sided materials have no one-sided version, so its culling mode is changed in the commands themselves: 0 draws
-   both sides, 2 leaves out the back. All that is drawn between the two calls becomes one-sided */
+/* The two-sided materials have no one-sided or solid version, so these places of the chip are changed in the commands
+   themselves. All that is drawn between begin and end is changed. Solid leaves far away need no back sides: nothing shows
+   through them */
 static u32 *&command_end = *reinterpret_cast<u32 **>(SEAM_GpuCommands_writePointer);
 
-static void set_culling(u32 mode) {
-    command_end[0] = mode;
-    command_end[1] = CULLING_COMMAND;
-    command_end += 2;
+struct LeafRegister {
+    u16 number;
+    u32 value;
+};
+/* leave out the back, no test for holes, no mixing with what is behind */
+static constexpr LeafRegister LEAF_REGISTERS[] = {{0x40, 2}, {0x104, 0}, {0x101, 0x01010000}};
+enum { LEAF_CULLING = 1, LEAF_SOLID = 6, LEAF_REGISTER_COUNT = 3, WHOLE_REGISTER = 0xF << 16 };
+
+/* what the material of the leaves drawn last wants there, and which of them it has set in this pass */
+constinit static u32 leaf_material[LEAF_REGISTER_COUNT]{};
+constinit static unsigned leaf_known{};
+constinit static const void *leaf_material_of{};
+
+struct LeafLook {
+    u32 *start, *drawn;
+    unsigned changes;
+};
+
+static void set_registers(unsigned which, bool changed) {
+    for (unsigned i = 0; i < LEAF_REGISTER_COUNT; i++) {
+        if (which >> i & 1u) {
+            command_end[0] = changed ? LEAF_REGISTERS[i].value : leaf_material[i];
+            command_end[1] = LEAF_REGISTERS[i].number | WHOLE_REGISTER;
+            command_end += 2;
+        }
+    }
 }
 
-static u32 *one_sided_begin() {
+static LeafLook leaf_look_begin(const void *material, unsigned changes) {
+    if (leaf_material_of != material) {
+        leaf_material_of = material;
+        leaf_known = 0;
+    }
     u32 *start = command_end;
-    set_culling(2);
-    return start;
+    set_registers(changes & leaf_known, true);
+    return {start, command_end, changes};
 }
 
-static void one_sided_end(u32 *start) {
-    if (command_end == start + 2) {
-        command_end = start;
+static void leaf_look_end(const LeafLook &look) {
+    if (command_end == look.drawn) {
+        command_end = look.start;
         return;
     }
-    /* the first draw of a material sets the mode again. a command is a value, a header and more values, in pairs */
-    for (u32 *at = start; at < command_end;) {
-        const u32 extra = at[1] >> 20 & 0x7FFu;
-        if ((at[1] & 0xFFFFu) == CULLING_REGISTER) {
-            at[0] = 2;
+    /* a command is a value, a header and more values, in pairs. the values go to one place or to places in a row */
+    for (u32 *at = look.drawn; at < command_end;) {
+        const u32 first = at[1] & 0xFFFFu, extra = at[1] >> 20 & 0x7FFu, row = at[1] >> 31 ? extra : 0;
+        for (unsigned i = 0; i < LEAF_REGISTER_COUNT; i++) {
+            const u32 place = LEAF_REGISTERS[i].number - first;
+            if (place <= row) {
+                u32 *value = place ? at + 1 + place : at;
+                leaf_material[i] = *value;
+                leaf_known |= 1u << i;
+                if (look.changes >> i & 1u) {
+                    *value = LEAF_REGISTERS[i].value;
+                }
+            }
         }
         at += 2 + ((extra + 1u) & ~1u);
     }
-    set_culling(0);
+    set_registers(look.changes & leaf_known, false);
+}
+
+void terrain_draw_batch_begin_pass() {
+    leaf_material_of = nullptr;
 }
 
 /* Adjacent selected ranges share their material, textures, mesh and index buffer */
@@ -119,7 +156,9 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
     int culling = terrain_mesh_culling_begin(chunk, static_cast<unsigned>(layer), material, &cull);
     const bool leaves =
         terrain_leaf_layer(static_cast<unsigned>(layer)) && video_settings_get(VIDEO_LEAF_FACE_CULLING);
-    const bool by_face = !merged || leaves, fronts_only = leaves && terrain_leaf_fronts_only(chunk);
+    const bool by_face = !merged || leaves,
+               solid = leaves && terrain_leaf_solid(chunk),
+               fronts_only = leaves && (solid || terrain_leaf_fronts_only(chunk));
     if (!by_face && !culling) {
         if (timing) {
             int count = *reinterpret_cast<const int *>(bytes + MERGED_RANGES + layer * 8 + 4);
@@ -162,17 +201,22 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
     }
     Batch batch = {chunk, material, texture, second_texture, 0, 0, timing != 0};
     unsigned cached_parent = ~0u, children = 0;
-    u32 *one_sided = fronts_only && !terrain_material_one_sided(material) ? one_sided_begin() : nullptr;
+    const bool culled = terrain_material_one_sided(material) != 0;
+    const unsigned changes = (fronts_only && !culled ? LEAF_CULLING : 0u) | (solid ? LEAF_SOLID : 0u);
+    LeafLook look = {};
+    if (leaves) {
+        look = leaf_look_begin(material, changes);
+    }
     for (unsigned remaining = mask; remaining; remaining &= remaining - 1) {
         unsigned face = static_cast<unsigned>(__builtin_ctz(remaining));
         if (ranges[face * 2 + 1] <= 0) {
             continue;
         }
-        if (one_sided && face == ANY_SIDE) {
+        if (look.start && changes && face == ANY_SIDE) {
             flush(&batch);
-            one_sided_end(one_sided);
-            one_sided = nullptr;
-            cull.back_faces = false;
+            leaf_look_end(look);
+            look.start = nullptr;
+            cull.back_faces = culled;
             cached_parent = ~0u;
         }
         unsigned start = static_cast<unsigned>(ranges[face * 2]),
@@ -228,8 +272,8 @@ static void emit(void *chunk, int layer, int fog, void *material, void *texture,
         }
     }
     flush(&batch);
-    if (one_sided) {
-        one_sided_end(one_sided);
+    if (look.start) {
+        leaf_look_end(look);
     }
 }
 

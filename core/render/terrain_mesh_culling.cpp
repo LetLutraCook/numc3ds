@@ -80,7 +80,7 @@ void terrain_mesh_culling_prepare(const void *camera) {
     }
 }
 
-bool terrain_leaf_fronts_only(const void *chunk) {
+static bool leaf_near(const void *chunk) {
     if (!eyes_valid) {
         return true;
     }
@@ -92,6 +92,14 @@ bool terrain_leaf_fronts_only(const void *chunk) {
         squared += away * away;
     }
     return squared < far_away * far_away;
+}
+
+bool terrain_leaf_fronts_only(const void *chunk) {
+    return leaf_near(chunk) != (video_settings_get(VIDEO_SOLID_FAR_LEAVES) != 0);
+}
+
+bool terrain_leaf_solid(const void *chunk) {
+    return video_settings_get(VIDEO_SOLID_FAR_LEAVES) && !leaf_near(chunk);
 }
 
 int terrain_mesh_culling_begin(const void *chunk, unsigned layer, const void *material, TerrainMeshCull *out) {

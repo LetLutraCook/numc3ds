@@ -1,5 +1,6 @@
 #include "terrain_direct_draw.h"
 #include "held_light.h"
+#include "terrain_draw_batch.h"
 #include "../hook_manager.h"
 #include "../seams.h"
 #include "../settings/video_settings.h"
@@ -197,6 +198,7 @@ static void draw_pass(void *camera, void *parameters, void *pass) {
     in_pass = video_settings_get(VIDEO_FAST_CHUNK_DRAWING) != 0;
     held_light_bind();
     terrain_direct_draw_forget();
+    terrain_draw_batch_begin_pass();
     reinterpret_cast<DrawPass>(pass_hook.trampoline)(camera, parameters, pass);
     draw_leaves();
     in_pass = false;

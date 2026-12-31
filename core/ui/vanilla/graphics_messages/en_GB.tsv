@@ -32,6 +32,7 @@ options.numc3ds.guiLayoutServer	GUI Layout (set by server)
 options.numc3ds.fastChunkDrawing	Fast Chunk Drawing
 options.numc3ds.droppedItems3d	3D Dropped Items
 options.numc3ds.leafFaceCulling	Leaf Face Culling
+options.numc3ds.solidFarLeaves	Solid Far Leaves
 options.numc3ds.fastWorldExit	Fast World Exit
 options.numc3ds.memoryGuard	Memory Guard
 options.numc3ds.autosave	Autosave

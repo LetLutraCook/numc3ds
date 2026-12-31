@@ -23,9 +23,11 @@ struct TerrainMeshCull {
 void terrain_mesh_culling_prepare(const void *camera);
 /* whether the graphics chip skips the back faces of a terrain material */
 int terrain_material_one_sided(const void *material);
-/* leaves near the camera are drawn without their back sides, which are most of the screen in a forest. a tree far away
-   would let the sky through */
+/* Leaves far away are drawn solid, so a tree stays full although only its fronts are drawn, and near ones keep their back
+   sides. With solid leaves off it is the other way round: near ones lose their backs, and far ones show both sides, or the
+   sky would come through */
 bool terrain_leaf_fronts_only(const void *chunk);
+bool terrain_leaf_solid(const void *chunk);
 int terrain_mesh_culling_begin(const void *chunk, unsigned layer, const void *material, TerrainMeshCull *out);
 unsigned terrain_mesh_culling_front_faces(const TerrainMeshCull *cull, unsigned parent, unsigned children);
 unsigned terrain_mesh_culling_children(TerrainMeshCull *cull, unsigned parent);
