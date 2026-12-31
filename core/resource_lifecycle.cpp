@@ -129,6 +129,7 @@ static void on_reload_resource_textures(void *game, void *manager, int skins, u3
     if (full) {
         resource_pack_title_invalidate(game);
     }
+    pack_loose_textures_reloading();
     reinterpret_cast<ReloadResourceTexturesFn>(texture_reload.trampoline)(game, manager, skins, unused, skin_options,
                                                                           full);
     if (full || !skins) {

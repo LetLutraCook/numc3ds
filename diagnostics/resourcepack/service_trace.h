@@ -24,7 +24,7 @@ void diagnostic_pack_loose_texture_dropped(const char *name, int created, int ke
 void diagnostic_pack_loose_texture_loaded(const char *name, const char *source, int way);
 void diagnostic_pack_loose_texture_audit(const char *name, unsigned attempt, int from_pack, int created);
 void diagnostic_held_item_refresh(const char *event, u32 id);
-void diagnostic_pack_loose_textures_changed(u32 seen, u32 dropped);
+void diagnostic_pack_loose_textures_changed(u32 seen, u32 dropped, u32 ms);
 
 void diagnostic_server_pack_failure(int present, unsigned stage, unsigned packs, unsigned converted);
 
