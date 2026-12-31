@@ -1,6 +1,7 @@
 #include <atomic>
 #include "terrain_occlusion_bounds.h"
 #include "terrain_spatial_order.h"
+#include "terrain_vertex_order.h"
 #include "../hook_manager.h"
 #include "../seams.h"
 #include "../state.h"
@@ -170,9 +171,13 @@ const TerrainMeshCluster *terrain_occlusion_bounds_clusters(const void *chunk, u
     return record->clusters;
 }
 
-static int measure(void *chunk, BoundsRecord *record) {
+static u8 *section_tessellator(const void *chunk) {
     const u8 *block_tessellator = static_cast<const u8 *>(builder_tessellator(chunk));
-    const u8 *tess = block_tessellator ? *reinterpret_cast<const u8 *const *>(block_tessellator + 0x2EC) : nullptr;
+    return block_tessellator ? *reinterpret_cast<u8 *const *>(block_tessellator + 0x2EC) : nullptr;
+}
+
+static int measure(void *chunk, BoundsRecord *record) {
+    const u8 *tess = section_tessellator(chunk);
     if (!tess || !tess[0xE8] || tess[0xD1] || tess[0xD2]) {
         return 0;
     }
@@ -239,6 +244,7 @@ static void rebuild_chunk(void *chunk, void *a, void *b) {
     unsigned order_started = mesh_cost_start();
     terrain_spatial_order_apply(chunk);
     mesh_cost_add(MESH_COST_SPATIAL_ORDER, order_started);
+    terrain_vertex_order_apply(section_tessellator(chunk));
     unsigned bounds_started = mesh_cost_start();
     BoundsRecord record = {};
     int measured = measure(chunk, &record);
