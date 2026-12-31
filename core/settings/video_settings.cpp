@@ -37,6 +37,7 @@ static VideoPreference preferences[VIDEO_SETTING_COUNT] = {
     {"gfx_memory_guard", 1, 0, 1},
     {"autosave_interval", 3, 0, 5},
     {"gfx_framerate_limit", VIDEO_FRAMERATE_60, VIDEO_FRAMERATE_20, VIDEO_FRAMERATE_60},
+    {"gfx_solid_far_leaves", 1, 0, 1},
 };
 
 void video_settings_apply_console_defaults() {
