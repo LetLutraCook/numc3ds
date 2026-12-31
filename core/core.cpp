@@ -98,6 +98,7 @@
 #include "render/terrain_occlusion.h"
 #include "render/terrain_draw_batch.h"
 #include "render/dropped_items_3d.h"
+#include "render/held_item_refresh.h"
 #include "render/cactus_faces.h"
 #include "render/offhand_pose.h"
 #include "render/gpu_stream_flush.h"
@@ -322,6 +323,7 @@ static const SubsystemRegistration subsystems[] = {
     {"entity_render_limits", entity_render_limits_install},
     {"terrain_draw_batch", terrain_draw_batch_install},
     {"dropped_items_3d", dropped_items_3d_install},
+    {"held_item_refresh", held_item_refresh_install},
     {"cactus_faces", cactus_faces_install},
     {"build_candidates_fast", build_candidates_fast_install},
     {"terrain_occlusion", terrain_occlusion_install},

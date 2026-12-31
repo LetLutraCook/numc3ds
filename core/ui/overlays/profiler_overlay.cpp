@@ -2,12 +2,16 @@
 #include "f3_lines.h"
 #include "profiler_overlay.h"
 #include "ui_runtime.h"
+#include "ui_seam_bridge.h"
+#include "../text/font_fallback.h"
 #include "seams.h"
 #include "rt.h"
 #include "../../hook_manager.h"
 #include "../../runtime/system_tick.h"
 #include "../../settings/profiler_settings.h"
 #include "../../state.h"
+#include "../../resourcepack/pack_loose_textures.h"
+#include "../../../diagnostics/loading_timing.h"
 
 enum {
     TICKS_PER_SECOND = 268111856u,
@@ -27,7 +31,7 @@ enum {
     ARENA_FREE_HEAD_OFFSET = 0x3C,
     FREE_NODE_SIZE = 1,
     FREE_NODE_NEXT = 3,
-    FONT_LINE_HEIGHT = 14,
+    LINE_HEIGHT = 10, /* of the small font */
     MAX_LINES = 6,
     BOTTOM_MAX_WIDTH = 312,
     TOP_MAX_WIDTH = 392,
@@ -89,7 +93,7 @@ constinit static UiCachedText lines[MAX_LINES]{};
 constinit static UiCachedText f3_lines[F3_LINES + 1]{};
 constinit static unsigned f3_age{};
 constinit static unsigned f3_count{};
-constinit static float f3_scale{};
+constinit static void *f3_font{};
 constinit static int f3_width{}, f3_split{};
 constinit static int max_width{BOTTOM_MAX_WIDTH};
 
@@ -302,7 +306,7 @@ static void format_largest(char *text, unsigned capacity) {
     append(text, capacity, &length, " MiB");
 }
 
-static void draw_frame_graph(float x, float y, float scale) {
+static void draw_frame_graph(float x, float y) {
     static constexpr Color normal = {0.55f, 0.9f, 0.55f, 0.9f};
     static constexpr Color slow = {1.0f, 0.45f, 0.25f, 0.9f};
     static constexpr Color guide = {0.7f, 0.7f, 1.0f, 0.8f};
@@ -320,10 +324,10 @@ static void draw_frame_graph(float x, float y, float scale) {
         float height =
             static_cast<float>(interval > static_cast<int>(GRAPH_MAX_MS) ? static_cast<int>(GRAPH_MAX_MS) : interval) *
             0.3f;
-        float left = is_guide ? x : x + static_cast<float>(i) * 3.0f * scale;
-        float top = y + (is_guide ? 20.0f : 30.0f - height) * scale;
-        float right = is_guide ? x + static_cast<float>(GRAPH_WIDTH) * scale : left + 2.0f * scale;
-        float bottom = is_guide ? top + scale : y + 30.0f * scale;
+        float left = is_guide ? x : x + static_cast<float>(i) * 3.0f;
+        float top = y + (is_guide ? 20.0f : 30.0f - height);
+        float right = is_guide ? x + static_cast<float>(GRAPH_WIDTH) : left + 2.0f;
+        float bottom = is_guide ? top + 1.0f : y + 30.0f;
         const Color *color = &normal;
         if (is_guide) {
             color = &guide;
@@ -342,72 +346,74 @@ static void draw_frame_graph(float x, float y, float scale) {
         reinterpret_cast<void *>(SEAM_UiShaderColorGlobal), previous);
 }
 
+/* the small font at its own size: every pixel of it is one of the screen's */
+static void *overlay_font(void *screen) {
+    void *font = ui_screen_font(screen);
+    void *small = font ? font_small_font(font) : nullptr;
+    return small ? small : font;
+}
+
+/* the font as it is now: the one a line was measured with may be gone after a change of packs */
+static void draw_line(void *font, UiCachedText *line, int x, int y, const Color *color) {
+    if (line->ready && line->text[0]) {
+        ui_seam_draw_text(font, static_cast<float>(x), static_cast<float>(y), 1.0f, &line->handle, color);
+    }
+}
+
 static void draw_overlay(void *screen, int mode, const FrameSnapshot *snapshot) {
     static constexpr Color accent = {0.73f, 0.73f, 1.0f, 1.0f};
     static constexpr Color white = {1.0f, 1.0f, 1.0f, 1.0f};
     static const char *const labels[HEAP_COUNT] = {"Main ", "Gfx ", "Stream "};
     char text[64];
     unsigned count = mode == static_cast<int>(PROFILER_OVERLAY_FULL) ? static_cast<int>(MAX_LINES) : 1u;
+    void *font = overlay_font(screen);
     format_timing(text, sizeof(text), snapshot, 0);
-    ui_cached_text_set(screen, &lines[0], text);
+    ui_cached_text_set_font(font, &lines[0], text);
     if (count == MAX_LINES) {
         format_timing(text, sizeof(text), snapshot, 1);
-        ui_cached_text_set(screen, &lines[1], text);
+        ui_cached_text_set_font(font, &lines[1], text);
         for (unsigned i = 0; i < HEAP_COUNT; i++) {
             format_heap(text, sizeof(text), labels[i], state.heap_bytes[i * 2], state.heap_bytes[i * 2 + 1]);
-            ui_cached_text_set(screen, &lines[i + 2], text);
+            ui_cached_text_set_font(font, &lines[i + 2], text);
         }
         format_largest(text, sizeof(text));
-        ui_cached_text_set(screen, &lines[5], text);
+        ui_cached_text_set_font(font, &lines[5], text);
     }
 
-    float scale = static_cast<float>(profiler_settings_get(PROFILER_SCALE)) * 0.01f;
     float opacity = static_cast<float>(profiler_settings_get(PROFILER_OPACITY)) * 0.01f;
     int corner = profiler_settings_get(PROFILER_CORNER);
     int graph = profiler_settings_get(PROFILER_FRAME_GRAPH) != 0;
-    int width = 0;
+    int width = graph ? GRAPH_WIDTH : 0;
     for (unsigned i = 0; i < count; i++) {
-        int line_width = ui_cached_text_width_scaled(screen, &lines[i], scale);
-        if (line_width > width) {
-            width = line_width;
+        if (lines[i].width > width) {
+            width = lines[i].width;
         }
     }
-    if (width > max_width) {
-        scale *= static_cast<float>(max_width) / static_cast<float>(width);
-        width = max_width;
-    }
-    if (graph && width < static_cast<int>(static_cast<int>(GRAPH_WIDTH) * scale)) {
-        width = static_cast<int>(static_cast<int>(GRAPH_WIDTH) * scale);
-    }
-    int height =
-        static_cast<int>(static_cast<float>(count * FONT_LINE_HEIGHT + (graph ? GRAPH_HEIGHT : 0)) * scale) + 3;
+    int height = static_cast<int>(count) * LINE_HEIGHT + (graph ? GRAPH_HEIGHT : 0) + 3;
     int left = (corner & 1) ? max_width - width : 1;
     int top = (corner & 2) ? 239 - height : 1;
     Color background = {20.0f / 255.0f, 20.0f / 255.0f, 20.0f / 255.0f, opacity};
     ui_fill(screen, left, top, left + width + 7, top + height - 1, &background);
     for (unsigned i = 0; i < count; i++) {
-        ui_cached_text_draw_scaled(screen, &lines[i], static_cast<float>(left) + 3.0f,
-                                   static_cast<float>(top) + 3.0f + static_cast<float>(i * FONT_LINE_HEIGHT) * scale,
-                                   1.0f, scale, i == 0 ? &accent : &white);
+        draw_line(font, &lines[i], left + 3, top + 2 + static_cast<int>(i) * LINE_HEIGHT, i == 0 ? &accent : &white);
     }
     if (graph) {
-        draw_frame_graph(static_cast<float>(left) + 3.0f,
-                         static_cast<float>(top) + 3.0f + static_cast<float>(count * FONT_LINE_HEIGHT) * scale, scale);
+        draw_frame_graph(static_cast<float>(left + 3), static_cast<float>(top + 3 + static_cast<int>(count) * LINE_HEIGHT));
     }
 }
 
 /* the angles join the direction while they fit. once they did not they stay apart, or turning around would make the lines
    jump */
-static void refresh_f3(void *screen, const FrameSnapshot *snapshot, float scale) {
+static void refresh_f3(void *font, const FrameSnapshot *snapshot) {
     char text[F3_LINES][F3_LINE_SIZE];
     format_timing(text[0], sizeof(text[0]), snapshot, 0);
-    ui_cached_text_set(screen, &f3_lines[0], text[0]);
+    ui_cached_text_set_font(font, &f3_lines[0], text[0]);
     f3_count = 1;
     if (!f3_lines_format(text)) {
         return;
     }
-    if (f3_scale != scale || f3_width != max_width) {
-        f3_scale = scale;
+    if (f3_font != font || f3_width != max_width) {
+        f3_font = font;
         f3_width = max_width;
         f3_split = 0;
     }
@@ -420,44 +426,38 @@ static void refresh_f3(void *screen, const FrameSnapshot *snapshot, float scale)
             append(joined, sizeof(joined), &length, text[F3_FACING]);
             append(joined, sizeof(joined), &length, " ");
             append(joined, sizeof(joined), &length, text[F3_ANGLES]);
-            ui_cached_text_set(screen, line, joined);
-            if (ui_cached_text_width_scaled(screen, line, scale) <= max_width) {
+            ui_cached_text_set_font(font, line, joined);
+            if (line->width <= max_width) {
                 i = F3_ANGLES;
                 continue;
             }
             f3_split = 1;
         }
-        ui_cached_text_set(screen, line, text[i]);
+        ui_cached_text_set_font(font, line, text[i]);
     }
 }
 
 /* like Java, each line has its own background */
 static void draw_f3(void *screen, const FrameSnapshot *snapshot) {
     static constexpr Color white = {1.0f, 1.0f, 1.0f, 1.0f};
-    const float scale = static_cast<float>(profiler_settings_get(PROFILER_SCALE)) * 0.01f;
-    if (f3_age++ % F3_REFRESH_FRAMES == 0) {
-        refresh_f3(screen, snapshot, scale);
+    void *font = overlay_font(screen);
+    if (f3_age++ % F3_REFRESH_FRAMES == 0 || f3_font != font) {
+        refresh_f3(font, snapshot);
     }
     const Color background = {20.0f / 255.0f, 20.0f / 255.0f, 20.0f / 255.0f,
                               static_cast<float>(profiler_settings_get(PROFILER_OPACITY)) * 0.01f};
     const int corner = profiler_settings_get(PROFILER_CORNER);
     const int graph = profiler_settings_get(PROFILER_FRAME_GRAPH) != 0;
-    /* whole pixels, so that all lines look the same */
-    const int step = static_cast<int>(static_cast<float>(FONT_LINE_HEIGHT) * scale + 0.5f);
-    const int height = static_cast<int>(f3_count) * step +
-                       (graph ? static_cast<int>(static_cast<float>(GRAPH_HEIGHT) * scale) : 0);
+    const int height = static_cast<int>(f3_count) * LINE_HEIGHT + (graph ? GRAPH_HEIGHT : 0);
     int y = (corner & 2) ? 238 - height : 1;
-    for (unsigned i = 0; i < f3_count; i++, y += step) {
-        const int width = ui_cached_text_width_scaled(screen, &f3_lines[i], scale);
+    for (unsigned i = 0; i < f3_count; i++, y += LINE_HEIGHT) {
+        const int width = f3_lines[i].width;
         const int left = (corner & 1) ? max_width + 4 - width : 1;
-        ui_fill(screen, left, y, left + width + 3, y + step, &background);
-        ui_cached_text_draw_scaled(screen, &f3_lines[i], static_cast<float>(left + 1), static_cast<float>(y + 2), 1.0f,
-                                   scale, &white);
+        ui_fill(screen, left, y, left + width + 3, y + LINE_HEIGHT, &background);
+        draw_line(font, &f3_lines[i], left + 1, y, &white);
     }
     if (graph) {
-        const float width = static_cast<float>(GRAPH_WIDTH) * scale;
-        draw_frame_graph((corner & 1) ? static_cast<float>(max_width) + 5.0f - width : 3.0f, static_cast<float>(y + 2),
-                         scale);
+        draw_frame_graph((corner & 1) ? static_cast<float>(max_width + 5 - GRAPH_WIDTH) : 3.0f, static_cast<float>(y + 2));
     }
 }
 
@@ -476,6 +476,10 @@ static void sample_buttons(void *input, unsigned controller) {
     constinit static u32 previous[CONTROLLERS]{};
     constinit static bool taken[CONTROLLERS]{};
     constinit static int before_f3{PROFILER_OVERLAY_OFF};
+    if (controller == 0) {
+        /* once a frame, before anything of it is drawn */
+        pack_loose_textures_audit(s->host.minecraft_game);
+    }
     if (controller >= CONTROLLERS) {
         return;
     }
@@ -545,6 +549,7 @@ void profiler_overlay_render_top(void *screen) {
 [[gnu::pcs("aapcs-vfp")]] static void on_render_bottom(void *screen, int x, int y, float partial_tick) {
     (reinterpret_cast<RenderBottomFn>(bottom_hook.trampoline))(screen, x, y, partial_tick);
     hud = screen;
+    loading_timing_play_sample(ui_screen_game(screen));
 }
 
 static void *on_hud_destroy(void *screen) {

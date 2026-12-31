@@ -80,16 +80,8 @@ static bool graphics_active(void *screen) {
 }
 
 static void gui_changed(void *, int id) {
-    if (!owner || id != VIDEO_GUI_ID) {
-        return;
-    }
-    const int choice = ui_dropdown_value(gui_dropdown());
-    if (gui_layout_server_override() == GUI_LAYOUT_NO_OVERRIDE) {
-        video_settings_set(VIDEO_GUI_LAYOUT, choice);
-    } else if (choice) {
-        video_settings_set(VIDEO_GUI_LAYOUT, VIDEO_GUI_CHAT);
-    } else if (chat_layout_active()) {
-        video_settings_set(VIDEO_GUI_LAYOUT, VIDEO_GUI_NUMC3DS);
+    if (owner && id == VIDEO_GUI_ID && gui_layout_server_override() == GUI_LAYOUT_NO_OVERRIDE) {
+        video_settings_set(VIDEO_GUI_LAYOUT, ui_dropdown_value(gui_dropdown()));
     }
 }
 
@@ -101,14 +93,8 @@ static void *gui_listener_vtable[] = {nullptr, nullptr, reinterpret_cast<void *>
                                       reinterpret_cast<void *>(gui_toggled)};
 static UiDropdownListener gui_listener{gui_listener_vtable};
 /* in the order of the setting's values */
-static const char *const gui_choices[] = {"options.numc3ds.guiNuMC3DS", "options.numc3ds.guiClassic",
-                                          "options.numc3ds.guiChat"};
-static const UiDropdownOptions gui_options{gui_choices, 3, &gui_listener};
-/* the server chose the chests: its layout, or with chat */
-static const char *const server_gui_choices[2][2] = {{"options.numc3ds.guiNuMC3DS", "options.numc3ds.guiChat"},
-                                                     {"options.numc3ds.guiClassic", "options.numc3ds.guiChat"}};
-static const UiDropdownOptions server_gui_options[2]{{server_gui_choices[0], 2, &gui_listener},
-                                                     {server_gui_choices[1], 2, &gui_listener}};
+static const char *const gui_choices[] = {"options.numc3ds.guiNuMC3DS", "options.numc3ds.guiClassic"};
+static const UiDropdownOptions gui_options{gui_choices, 2, &gui_listener};
 
 static void cancel_dropdown(void *dropdown) {
     auto *control = static_cast<UiDropdownView *>(dropdown);
@@ -521,14 +507,16 @@ void video_options_ui_destroy(void *screen) {
 /* GUI Layout: a dropdown row kept with the base rows, so the Advanced rebuild leaves it alone */
 static int insert_gui_row(void *screen, UiSharedVector *graphics, void *before_row) {
     UiShared row{};
-    const int override = gui_layout_server_override();
-    const bool by_server = override != GUI_LAYOUT_NO_OVERRIDE;
-    if (!ui_dropdown_create(screen, VIDEO_GUI_ID, 0, 0, 240, 24,
-                            by_server ? &server_gui_options[override] : &gui_options, &gui_control)) {
+    if (!ui_dropdown_create(screen, VIDEO_GUI_ID, 0, 0, 240, 24, &gui_options, &gui_control)) {
         return 0;
     }
     ui_screen_remove_button(screen, gui_control.object);
-    ui_dropdown_set_value(gui_dropdown(), by_server ? chat_layout_active() : gui_layout_effective());
+    /* server override: show its choice, leave the player's setting alone */
+    const bool by_server = gui_layout_server_override() != GUI_LAYOUT_NO_OVERRIDE;
+    ui_dropdown_set_value(gui_dropdown(), gui_layout_effective());
+    if (by_server) {
+        static_cast<UiElementView *>(gui_dropdown())->active = 0;
+    }
     if (!ui_option_row_create_shared(&gui_control, by_server ? "options.numc3ds.guiLayoutServer" : "options.numc3ds.guiLayout",
                                      by_server ? "GUI Layout (set by server)" : "GUI Layout", nullptr, &row)) {
         ui_shared_release(&gui_control);

@@ -40,7 +40,7 @@ static int plain_image(const char *path) {
     return streq(extension, ".png") || streq(extension, ".tga");
 }
 
-static int upload_image(const PackTexture *image, void *container) {
+int pack_image_texture_upload(const PackTexture *image, void *container) {
     const u32 width = pack_texture_storage_dimension(image->width);
     const u32 height = pack_texture_storage_dimension(image->height);
     u8 *pixels = static_cast<u8 *>(reinterpret_cast<void *(*)(u32, u32, u32, u32)>(
@@ -81,7 +81,7 @@ static int load_texture(void *platform, const char **path, void *container) {
     int loaded = pack_texture_decode_image(bytes, length, &image);
     s->host.heap_free(bytes);
     if (loaded) {
-        loaded = upload_image(&image, container);
+        loaded = pack_image_texture_upload(&image, container);
         pack_texture_release(&image);
     }
     return loaded;

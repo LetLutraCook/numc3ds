@@ -17,7 +17,6 @@ options.numc3ds.chatDefault	Predeterminado
 options.numc3ds.guiLayout	Diseño de la interfaz
 options.numc3ds.guiNuMC3DS	NuMC3DS (predeterminado)
 options.numc3ds.guiClassic	Clásico
-options.numc3ds.guiChat	NuMC3DS + chat
 options.numc3ds.guiLayoutServer	Diseño de la interfaz (definido por el servidor)
 options.numc3ds.autosave	Autoguardado
 options.numc3ds.autosaveMinutes	%s min

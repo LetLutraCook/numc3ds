@@ -19,6 +19,13 @@ void diagnostic_server_pack_session_data_info(int matched, u32 bytes, u32 bytes_
                                               u32 chunks, u32 checksum_length);
 void diagnostic_server_pack_texture_atlas_texture_load(const char *path, int loaded);
 
+void diagnostic_pack_loose_texture_dropped(const char *name, int created, int kept, int still_created);
+/* way: 0 not loaded, 1 by the game's loader, 2 by our own */
+void diagnostic_pack_loose_texture_loaded(const char *name, const char *source, int way);
+void diagnostic_pack_loose_texture_audit(const char *name, unsigned attempt, int from_pack, int created);
+void diagnostic_held_item_refresh(const char *event, u32 id);
+void diagnostic_pack_loose_textures_changed(u32 seen, u32 dropped);
+
 void diagnostic_server_pack_failure(int present, unsigned stage, unsigned packs, unsigned converted);
 
 #endif

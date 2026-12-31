@@ -30,7 +30,7 @@ static VideoPreference preferences[VIDEO_SETTING_COUNT] = {
     {"gfx_chat_size", VIDEO_CHAT_REGULAR, VIDEO_CHAT_SMALL, VIDEO_CHAT_REGULAR},
     {"gfx_3d_dropped_items", 1, 0, 1},
     {"gfx_keep_loot_tables", 1, 0, 1},
-    {"gfx_gui_layout", VIDEO_GUI_NUMC3DS, VIDEO_GUI_NUMC3DS, VIDEO_GUI_CHAT},
+    {"gfx_gui_layout", VIDEO_GUI_NUMC3DS, VIDEO_GUI_NUMC3DS, VIDEO_GUI_CLASSIC},
     {"gfx_fast_chunk_drawing", 1, 0, 1},
     {"gfx_leaf_face_culling", 1, 0, 1},
     {"gfx_fast_world_exit", 1, 0, 1},

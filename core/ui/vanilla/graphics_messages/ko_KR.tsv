@@ -17,7 +17,6 @@ options.numc3ds.chatDefault	기본
 options.numc3ds.guiLayout	GUI 레이아웃
 options.numc3ds.guiNuMC3DS	NuMC3DS (기본값)
 options.numc3ds.guiClassic	클래식
-options.numc3ds.guiChat	NuMC3DS + 채팅
 options.numc3ds.guiLayoutServer	GUI 레이아웃 (서버 설정)
 options.numc3ds.autosave	자동 저장
 options.numc3ds.autosaveMinutes	%s분

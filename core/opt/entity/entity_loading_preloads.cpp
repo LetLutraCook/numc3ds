@@ -2,6 +2,8 @@
 #include "../../hook_manager.h"
 #include "../../game_views.h"
 #include "../../native_string.h"
+#include "../../resourcepack/pack_loose_textures.h"
+#include "../../resourcepack/server_pack_resources.h"
 
 constinit static NuMC3DS_Hook textures_hook{}, loot_hook{};
 
@@ -34,6 +36,11 @@ static constexpr const char *extra_loot[] = {
 };
 
 static void preload_textures(void *game) {
+    if (server_pack_resources_active()) {
+        /* those loaded before the server's pack was there would be kept */
+        reinterpret_cast<void (*)()>(SEAM_nngxWaitCmdlistDone)();
+        pack_loose_textures_changed(game);
+    }
     reinterpret_cast<void (*)(void *)>(textures_hook.trampoline)(game);
     void *group = static_cast<MinecraftGameView *>(game)->textures;
     if (!group) {

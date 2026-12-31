@@ -3,6 +3,7 @@
 #include "../../hook_manager.h"
 #include "../../render/map/map_transform.h"
 #include "../../settings/video_settings.h"
+#include "../../settings/gui_layout.h"
 #include "../framework/ui_runtime.h"
 #include "../framework/ui_types.h"
 #include "../screens/chat/chat_ui.h"
@@ -271,8 +272,7 @@ void show(void *button, bool visible) {
 }  // namespace
 
 bool chat_layout_active() {
-    /* a server only chooses the chests */
-    return video_settings_get(VIDEO_GUI_LAYOUT) == VIDEO_GUI_CHAT;
+    return gui_layout_effective() == VIDEO_GUI_NUMC3DS;
 }
 
 bool chat_layout_shows_chat() {

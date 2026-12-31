@@ -17,7 +17,6 @@ options.numc3ds.chatDefault	По умолчанию
 options.numc3ds.guiLayout	Макет интерфейса
 options.numc3ds.guiNuMC3DS	NuMC3DS (по умолчанию)
 options.numc3ds.guiClassic	Классический
-options.numc3ds.guiChat	NuMC3DS + чат
 options.numc3ds.guiLayoutServer	Макет интерфейса (задан сервером)
 options.numc3ds.autosave	Автосохранение
 options.numc3ds.autosaveMinutes	%s мин

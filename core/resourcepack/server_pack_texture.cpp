@@ -23,8 +23,7 @@ static void on_atlas_location(void *location, const char *resource, int type) {
 static void on_atlas_texture_load(void *location, void *container) {
     char filename[WT_FS_MAX_PATH];
     const char *resource = location ? *static_cast<const char **>(location) : nullptr;
-    const int atlas = container && server_pack_resources_texture_path(resource, filename, sizeof(filename));
-    if (atlas || (container && pack_loose_texture_path(resource, filename, sizeof(filename)))) {
+    if (container && server_pack_resources_texture_path(resource, filename, sizeof(filename))) {
         void *platform = reinterpret_cast<void *(*)()>(SEAM_AppPlatform_singleton)();
         u32 path = 0;
         u32 scratch = 0;
@@ -36,11 +35,12 @@ static void on_atlas_texture_load(void *location, void *container) {
             reinterpret_cast<void (*)(void *)>(SEAM_StrDtor)(&path);
         }
         DIAGNOSTIC_IF_ENABLED(NET_LOG_INFO, diagnostic_server_pack_texture_atlas_texture_load(filename, result != 0));
-        if (atlas || result) {
-            return;
-        }
-        /* the native way still has the vanilla image */
+        return;
     }
+    if (pack_loose_texture_load(location, container)) {
+        return;
+    }
+    pack_loose_texture_seen(location, 0);
     reinterpret_cast<void (*)(void *, void *)>(texture_load_hook.trampoline)(location, container);
 }
 

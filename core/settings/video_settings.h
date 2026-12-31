@@ -34,9 +34,9 @@ enum { VIDEO_MAX_MIPMAP_LEVEL = 2 };
 enum { VIDEO_CHAT_SMALL, VIDEO_CHAT_REGULAR };
 /* the screen shows 60 images a second, only whole parts of that look even */
 enum { VIDEO_FRAMERATE_20, VIDEO_FRAMERATE_30, VIDEO_FRAMERATE_60 };
-/* NuMC3DS: chests on the top screen with the inventory below; Classic: the native one-screen chest */
-/* VIDEO_GUI_CHAT: the NuMC3DS chests, and chat on the bottom screen while playing */
-enum { VIDEO_GUI_NUMC3DS, VIDEO_GUI_CLASSIC, VIDEO_GUI_CHAT };
+/* NuMC3DS: chests on the top screen with the inventory below, and chat on the bottom screen while playing;
+   Classic: the native one-screen chest and the map */
+enum { VIDEO_GUI_NUMC3DS, VIDEO_GUI_CLASSIC };
 /* Particles use VIDEO_FAST for Reduced, the top entity distance draws at any range */
 enum { VIDEO_ENTITY_DISTANCE_UNLIMITED = 128 };
 

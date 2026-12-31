@@ -112,6 +112,50 @@ void diagnostic_server_pack_texture_atlas_texture_load(const char *path, int loa
     }
 }
 
+void diagnostic_pack_loose_texture_dropped(const char *name, int created, int kept, int still_created) {
+    if (net_log_open(NET_LOG_INFO, "resource_pack", "loose_texture_dropped")) {
+        net_log_text("name", name);
+        net_log_flag("created", created);
+        net_log_flag("kept_after_unload", kept);
+        net_log_flag("still_created", still_created);
+        net_log_close();
+    }
+}
+
+void diagnostic_pack_loose_texture_loaded(const char *name, const char *source, int way) {
+    if (net_log_open(NET_LOG_INFO, "resource_pack", "loose_texture_loaded")) {
+        net_log_text("name", name);
+        net_log_text("source", source);
+        net_log_dec("way", static_cast<u32>(way));
+        net_log_close();
+    }
+}
+
+void diagnostic_pack_loose_texture_audit(const char *name, unsigned attempt, int from_pack, int created) {
+    if (net_log_open(NET_LOG_INFO, "resource_pack", "loose_texture_audit")) {
+        net_log_text("name", name);
+        net_log_dec("attempt", attempt);
+        net_log_flag("from_pack", from_pack);
+        net_log_flag("created", created);
+        net_log_close();
+    }
+}
+
+void diagnostic_held_item_refresh(const char *event, u32 id) {
+    if (net_log_open(NET_LOG_INFO, "held_item", event)) {
+        net_log_dec("item", id);
+        net_log_close();
+    }
+}
+
+void diagnostic_pack_loose_textures_changed(u32 seen, u32 dropped) {
+    if (net_log_open(NET_LOG_INFO, "resource_pack", "loose_textures_changed")) {
+        net_log_dec("seen", seen);
+        net_log_dec("dropped", dropped);
+        net_log_close();
+    }
+}
+
 void diagnostic_host_pack_archives_failure(const char *stage, const char *directory) {
     if (net_log_open(NET_LOG_INFO, "resource_pack", "host_archive_failed")) {
         net_log_text("stage", stage);

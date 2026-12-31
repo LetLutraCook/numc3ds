@@ -26,6 +26,10 @@ int server_pack_resources_compiled_path(const char *resource, char *path, u32 ca
 int server_pack_resources_texture_path(const char *resource, char *path, u32 capacity);
 void server_pack_resources_unbind(void *pack);
 int server_pack_resources_contains(void *pack);
+/* marks a pack of the server that is being played on, until it is left */
+void server_pack_resources_use(void *pack, int in_use);
+/* the marked packs one by one, from position 0. null after the last */
+void *server_pack_resources_in_use(u32 *position);
 const char *server_pack_resources_directory(void *pack);
 /* PackLayerReadFn for exact asset lookups, returned bytes belong to the mod heap */
 int server_pack_resources_read(void *pack, const char *resource, u8 **bytes, u32 *length);

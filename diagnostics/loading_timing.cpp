@@ -121,6 +121,32 @@ void loading_timing_sample(void *screen) {
     }
 }
 
+void loading_timing_play_sample(void *game) {
+    /* the world is on screen: whether the player is let into it. twice a second for the first half minute */
+    enum { SAMPLE_MS = 500, WATCH_MS = 30000, NEW_WORLD_MS = 2000 };
+    constinit static u32 first{}, last{};
+    if (!sd_logger_enabled() || !game) {
+        return;
+    }
+    u32 current = now();
+    if (!last || current - last > NEW_WORLD_MS) {
+        first = current;
+    } else if (current - last < SAMPLE_MS) {
+        return;
+    }
+    last = current;
+    const auto *player =
+        static_cast<const PlayerView *>(reinterpret_cast<void *(*)(void *)>(SEAM_Player_getPlayer)(game));
+    if (current - first > WATCH_MS || !player || !net_log_open(NET_LOG_INFO, "loading", "in_world")) {
+        return;
+    }
+    net_log_dec("ms", current - first);
+    net_log_dec("loading", player->loading);
+    net_log_dec("spawned", player->spawned);
+    net_log_dec("stage", static_cast<u32>(player->loading_stage));
+    net_log_close();
+}
+
 int loading_timing_install() {
     int result = world_save_trace_install();
     if (result) {

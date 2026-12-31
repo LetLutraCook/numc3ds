@@ -3,4 +3,5 @@
 int loading_timing_install();
 void loading_timing_begin();
 void loading_timing_sample(void *screen);
+void loading_timing_play_sample(void *game);
 #endif

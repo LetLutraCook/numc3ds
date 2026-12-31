@@ -30,6 +30,7 @@ struct ServerPackResources {
     PackFileDigests *files;
     PackNativeSource *source;
     u32 modules;
+    int in_use;
 };
 
 constinit static ServerPackResources *resources[SERVER_RESOURCE_LIMIT]{};
@@ -300,6 +301,22 @@ int server_pack_resources_read(void *pack, const char *resource, u8 **bytes, u32
 
 int server_pack_resources_contains(void *pack) {
     return find_resources(pack) != nullptr;
+}
+
+void server_pack_resources_use(void *pack, int in_use) {
+    if (ServerPackResources *binding = find_resources(pack)) {
+        binding->in_use = in_use;
+    }
+}
+
+void *server_pack_resources_in_use(u32 *position) {
+    while (*position < SERVER_RESOURCE_LIMIT) {
+        const ServerPackResources *binding = resources[(*position)++];
+        if (binding && binding->in_use) {
+            return binding->pack;
+        }
+    }
+    return nullptr;
 }
 
 const char *server_pack_resources_directory(void *pack) {
