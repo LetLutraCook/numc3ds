@@ -63,6 +63,8 @@ enum {
     MESH_CHUNK_VIEW = 0x10,
     CHUNK_SOURCE_DIMENSION = 0xC,
     CHUNK_SOURCE_PARENT = 0x10,
+    CHUNK_VIEW_BEGIN = 0x7C,
+    CHUNK_VIEW_END = 0x80,
     COMPLETION_CAPTURE = 4,
     COMPLETION_CLONE = 0,
     COMPLETION_DELETE = 2,
@@ -85,6 +87,16 @@ constinit static NuMC3DS_Hook priority_hook{};
 constinit static NuMC3DS_Hook constructor_hook{}, destructor_hook{}, dirty_hook{}, traversal_hook{}, completion_hook{},
     queue_hook{};
 constinit static NuMC3DS_Hook block_changed_hook{}, level_tick_hook{};
+
+/* meshes being built, entries are reused and there are never more than native mesh builders. a dimension frees its
+   chunks without asking who still reads them, so its unfinished meshes are marked when it is destroyed */
+struct UnfinishedMesh {
+    UnfinishedMesh *next;
+    const void *chunk;
+    const void *dimension;
+    int dimension_destroyed;
+};
+constinit static UnfinishedMesh *unfinished_meshes{};
 
 static EditSchedule *find_schedule(void *builder) {
     for (EditSchedule *schedule = schedules; schedule; schedule = schedule->next) {
@@ -513,6 +525,54 @@ static unsigned free_builders(const void *builder) {
            sizeof(void *);
 }
 
+static void *pointer_at(const void *object, u32 offset) {
+    return *reinterpret_cast<void *const *>(static_cast<const u8 *>(object) + offset);
+}
+
+static void *mesh_chunk_view(const void *chunk) {
+    const void *mesh_builder = static_cast<const RenderChunkView *>(chunk)->builder;
+    return mesh_builder ? pointer_at(mesh_builder, MESH_CHUNK_VIEW) : nullptr;
+}
+
+static UnfinishedMesh *find_unfinished(const void *chunk) {
+    for (UnfinishedMesh *mesh = unfinished_meshes; mesh; mesh = mesh->next) {
+        if (mesh->chunk == chunk) {
+            return mesh;
+        }
+    }
+    return nullptr;
+}
+
+static void track_unfinished(const void *chunk) {
+    const void *view = mesh_chunk_view(chunk);
+    if (!view) {
+        return;
+    }
+    UnfinishedMesh *mesh = find_unfinished(chunk);
+    if (!mesh) {
+        mesh = find_unfinished(nullptr);
+    }
+    if (!mesh) {
+        mesh = static_cast<UnfinishedMesh *>(s->host.heap_alloc(sizeof(*mesh)));
+        if (!mesh) {
+            return;
+        }
+        mesh->next = unfinished_meshes;
+        unfinished_meshes = mesh;
+    }
+    mesh->chunk = chunk;
+    mesh->dimension = pointer_at(view, CHUNK_SOURCE_DIMENSION);
+    mesh->dimension_destroyed = 0;
+}
+
+void block_edit_schedule_release_dimension(const void *dimension) {
+    for (UnfinishedMesh *mesh = unfinished_meshes; mesh; mesh = mesh->next) {
+        if (mesh->chunk && mesh->dimension == dimension) {
+            mesh->dimension_destroyed = 1;
+        }
+    }
+}
+
 static void queue_rebuild(void *builder, void **chunk, int urgent) {
     EditSchedule *schedule = find_schedule(builder);
     if (schedule) {
@@ -532,7 +592,10 @@ static void queue_rebuild(void *builder, void **chunk, int urgent) {
         }
     }
     reinterpret_cast<void (*)(void *, void **, int)>(queue_hook.trampoline)(builder, chunk, urgent);
-    int building = schedule && *chunk && render_chunk_is_building(*chunk);
+    int building = *chunk && render_chunk_is_building(*chunk);
+    if (building) {
+        track_unfinished(*chunk);
+    }
     if (schedule && building) {
         schedule->queued_builds++;
     }
@@ -656,16 +719,30 @@ static int hold_completion(EditSchedule *schedule, void *job, void *chunk) {
     return 1;
 }
 
-static void *pointer_at(const void *object, u32 offset) {
-    return *reinterpret_cast<void *const *>(static_cast<const u8 *>(object) + offset);
+/* returns whether the dimension this mesh was built from is gone. destroying the mesh later returns its chunks to the
+   chunk source by position, and the source of a new dimension can have the same address by then. it would count the
+   returns for its own chunks and free them while they are still used, so the mesh forgets its chunks here */
+static int finish_mesh(const void *chunk) {
+    UnfinishedMesh *mesh = find_unfinished(chunk);
+    if (!mesh) {
+        return 0;
+    }
+    mesh->chunk = nullptr;
+    if (!mesh->dimension_destroyed) {
+        return 0;
+    }
+    u8 *view = static_cast<u8 *>(mesh_chunk_view(chunk));
+    if (view) {
+        *reinterpret_cast<void **>(view + CHUNK_VIEW_END) = pointer_at(view, CHUNK_VIEW_BEGIN);
+    }
+    return 1;
 }
 
 /* the renderer of a new dimension can get the address of the old one. a mesh started before the change then finds a
    builder here, but its own mesh builder still reads from the chunk source of the old dimension, which is freed. a new
    chunk source can get the old address too, so the dimension is compared as well */
 static int from_old_dimension(const void *builder, const void *chunk) {
-    const void *mesh_builder = static_cast<const RenderChunkView *>(chunk)->builder;
-    const void *view = mesh_builder ? pointer_at(mesh_builder, MESH_CHUNK_VIEW) : nullptr;
+    const void *view = mesh_chunk_view(chunk);
     const void *source = pointer_at(pointer_at(pointer_at(builder, BUILDER_CAMERA), CAMERA_REGION), REGION_CHUNK_SOURCE);
     return view && (pointer_at(view, CHUNK_SOURCE_PARENT) != source ||
                     pointer_at(view, CHUNK_SOURCE_DIMENSION) != pointer_at(source, CHUNK_SOURCE_DIMENSION));
@@ -675,6 +752,9 @@ static void complete(void *job) {
     void **capture = *reinterpret_cast<void ***>(static_cast<u8 *>(job) + COMPLETION_CAPTURE);
     void *chunk = capture[0];
     void *builder = capture[1];
+    if (finish_mesh(chunk)) {
+        return;
+    }
     EditSchedule *schedule = find_schedule(builder);
     if (!schedule) {
         /* leaving a world can destroy the builder while a mesh is still being built. publishing it would write into
