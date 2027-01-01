@@ -550,6 +550,7 @@ static void center_view(void *view, const float *position, float minimum_distanc
 }
 
 static void destruct_view(void *view) {
+    block_edit_schedule_release_player_source(view);
     ObservedView **link = &observed_views;
     while (*link && (*link)->view != view) {
         link = &(*link)->next;

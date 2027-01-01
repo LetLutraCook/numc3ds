@@ -63,6 +63,7 @@ enum {
     MESH_CHUNK_VIEW = 0x10,
     CHUNK_SOURCE_DIMENSION = 0xC,
     CHUNK_SOURCE_PARENT = 0x10,
+    CHUNK_VIEW_OWNER = 0x1C, /* points to who gets the chunks back */
     CHUNK_VIEW_BEGIN = 0x7C,
     CHUNK_VIEW_END = 0x80,
     COMPLETION_CAPTURE = 4,
@@ -93,6 +94,7 @@ constinit static NuMC3DS_Hook block_changed_hook{}, level_tick_hook{};
 struct UnfinishedMesh {
     UnfinishedMesh *next;
     const void *chunk;
+    void *view;
     const void *dimension;
     int dimension_destroyed;
 };
@@ -544,7 +546,7 @@ static UnfinishedMesh *find_unfinished(const void *chunk) {
 }
 
 static void track_unfinished(const void *chunk) {
-    const void *view = mesh_chunk_view(chunk);
+    void *view = mesh_chunk_view(chunk);
     if (!view) {
         return;
     }
@@ -561,6 +563,7 @@ static void track_unfinished(const void *chunk) {
         unfinished_meshes = mesh;
     }
     mesh->chunk = chunk;
+    mesh->view = view;
     mesh->dimension = pointer_at(view, CHUNK_SOURCE_DIMENSION);
     mesh->dimension_destroyed = 0;
 }
@@ -569,6 +572,35 @@ void block_edit_schedule_release_dimension(const void *dimension) {
     for (UnfinishedMesh *mesh = unfinished_meshes; mesh; mesh = mesh->next) {
         if (mesh->chunk && mesh->dimension == dimension) {
             mesh->dimension_destroyed = 1;
+        }
+    }
+}
+
+static void return_to_parent(void *view, const void *source) {
+    if (!view || *static_cast<const u32 *>(view) != SEAM_ChunkViewSource_vtable ||
+        pointer_at(view, CHUNK_SOURCE_PARENT) != source) {
+        return;
+    }
+    void *parent = pointer_at(source, CHUNK_SOURCE_PARENT);
+    void **owner = static_cast<void **>(pointer_at(view, CHUNK_VIEW_OWNER));
+    if (owner && owner[1] == source) {
+        owner[1] = parent;
+    }
+    *reinterpret_cast<void **>(static_cast<u8 *>(view) + CHUNK_SOURCE_PARENT) = parent;
+}
+
+void block_edit_schedule_release_player_source(const void *source) {
+    for (UnfinishedMesh *mesh = unfinished_meshes; mesh; mesh = mesh->next) {
+        if (mesh->chunk) {
+            return_to_parent(mesh->view, source);
+        }
+    }
+    for (EditSchedule *schedule = schedules; schedule; schedule = schedule->next) {
+        for (unsigned i = 0; i < schedule->groups.count; i++) {
+            if (const void *held = schedule->groups.members[i].held_completion) {
+                void *const *capture = static_cast<void *const *>(pointer_at(held, COMPLETION_CAPTURE));
+                return_to_parent(mesh_chunk_view(capture[0]), source);
+            }
         }
     }
 }
